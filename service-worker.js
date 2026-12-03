@@ -17,6 +17,7 @@ const LOCAL_FILES = [
   './FDP.html',
   './FIDS.html',
   './wx-decode.html',
+  './gate.html',
   './rab-610.html',
   './LIDOPRO4.html',
   './PCR.html',

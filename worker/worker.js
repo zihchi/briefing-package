@@ -868,13 +868,25 @@ async function getTdxToken(env) {
   return _tdxTok;
 }
 const FIDS_AIRPORTS = ['TPE', 'RMQ', 'KHH']; // 桃園、台中、高雄
-async function tdxFids(token, kind, airport) { // kind: 'Departure' | 'Arrival'
-  const url = `https://tdx.transportdata.tw/api/basic/v2/Air/FIDS/Airport/${kind}/${airport}`
-    + `?$filter=${encodeURIComponent("AirlineID eq 'JX'")}&$format=JSON`;
+async function tdxFids(token, kind, airport, allAirlines) { // kind: 'Departure' | 'Arrival'
+  const url = `https://tdx.transportdata.tw/api/basic/v2/Air/FIDS/Airport/${kind}/${airport}?`
+    + (allAirlines ? '' : `$filter=${encodeURIComponent("AirlineID eq 'JX'")}&`) + `$format=JSON`;
   const r = await fetch(url, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
   if (!r.ok) throw new Error(`FIDS ${kind} HTTP ${r.status}`);
   const arr = await r.json();
   return Array.isArray(arr) ? arr : [];
+}
+// 全航空公司時只留 Gate 查詢需要的欄位（另保留名稱含 Type／Aircraft 的欄位，若 TDX 有提供機型就一併帶出）
+const FIDS_KEEP = ['FlightDate', 'FlightNumber', 'AirlineID', 'DepartureAirportID', 'ArrivalAirportID',
+  'ScheduleDepartureTime', 'EstimatedDepartureTime', 'ActualDepartureTime', 'DepartureRemark',
+  'ScheduleArrivalTime', 'EstimatedArrivalTime', 'ActualArrivalTime', 'ArrivalRemark',
+  'Terminal', 'Gate', 'IsCargo', 'CodeShare', 'UpdateTime'];
+function slimFids(f) {
+  const o = {};
+  for (const k of Object.keys(f || {})) {
+    if (FIDS_KEEP.includes(k) || /type|aircraft/i.test(k)) o[k] = f[k];
+  }
+  return o;
 }
 async function handleFids(request, origin, env, ctx) {
   // 只允許本站來源，保護 TDX 額度
@@ -884,9 +896,11 @@ async function handleFids(request, origin, env, ctx) {
   const airport = (new URL(request.url).searchParams.get('airport') || 'TPE').toUpperCase();
   if (!FIDS_AIRPORTS.includes(airport)) return jsonResp({ ok: false, error: 'airport 只支援 ' + FIDS_AIRPORTS.join('/') }, 400, origin);
 
+  // all=1：全部航空公司（Gate 佔用查詢用，只回精簡欄位）；預設只回星宇
+  const all = new URL(request.url).searchParams.get('all') === '1';
   const cache = caches.default;
-  const key = new Request(`https://fids.internal/${airport.toLowerCase()}-jx-v1`);
-  const FRESH_MS = 30000;
+  const key = new Request(`https://fids.internal/${airport.toLowerCase()}-${all ? 'all-v1' : 'jx-v1'}`);
+  const FRESH_MS = all ? 60000 : 30000;
   const hit = await cache.match(key);
 
   // 1) 夠新的快取直接回(省 TDX 請求)
@@ -904,7 +918,8 @@ async function handleFids(request, origin, env, ctx) {
   // 2) 抓 TDX 最新
   try {
     const token = await getTdxToken(env);
-    const [departures, arrivals] = await Promise.all([tdxFids(token, 'Departure', airport), tdxFids(token, 'Arrival', airport)]);
+    let [departures, arrivals] = await Promise.all([tdxFids(token, 'Departure', airport, all), tdxFids(token, 'Arrival', airport, all)]);
+    if (all) { departures = departures.map(slimFids); arrivals = arrivals.map(slimFids); }
     const payload = { ok: true, airport, departures, arrivals, ts: new Date().toISOString() };
     const body = JSON.stringify(payload);
     // 存 last-good(長 TTL,供 TDX 掛掉時退路)

@@ -1,0 +1,212 @@
+<div class="section" id="gateBox">
+  <h2>
+    <div>🚪 Gate 佔用查詢 <span class="gq-sub">桃園機場 · TDX 即時航班</span></div>
+  </h2>
+
+  <style>
+    #gateBox .gq-sub { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-left: 4px; }
+    #gateBox .gq-form { display: flex; gap: 8px; align-items: center; }
+    #gateBox .gq-form input { flex: 1; min-width: 0; margin: 0; font-size: 1.25em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: var(--text); }
+    #gateBox .gq-form button { margin: 0; padding: 11px 16px; border-radius: 12px; border: 0; background: var(--brand); color: #fff; font-weight: 800; font-size: 1em; cursor: pointer; white-space: nowrap; }
+    #gateBox .gq-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin: 10px 2px 4px; font-size: 12.5px; color: var(--text-muted); }
+    #gateBox .gq-meta b { color: var(--text); }
+    #gateBox .gq-refresh { margin: 0; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--brand); font-size: 12px; font-weight: 700; cursor: pointer; }
+    #gateBox .gq-status { font-size: 12.5px; font-weight: 700; margin: 4px 2px; }
+    #gateBox .gq-status.err { color: #b45309; }
+    #gateBox .gq-more { display: block; width: 100%; margin: 8px 0; padding: 8px; border-radius: 10px; border: 1px dashed var(--border); background: #faf6f1; color: var(--brand); font-weight: 700; font-size: 13px; cursor: pointer; }
+    #gateBox .gq-more[hidden] { display: none; }
+    #gateBox .gq-list { display: flex; flex-direction: column; gap: 8px; }
+    #gateBox .gq-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #f1ece5; background: #fff; }
+    #gateBox .gq-row.past { opacity: .6; }
+    #gateBox .gq-time { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.15em; color: var(--text); line-height: 1.2; }
+    #gateBox .gq-time small { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+    #gateBox .gq-time .chg { color: #c2410c; }
+    #gateBox .gq-l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    #gateBox .gq-dir { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+    #gateBox .gq-dir.D { background: #e0f2fe; color: #0369a1; }
+    #gateBox .gq-dir.A { background: #dcfce7; color: #15803d; }
+    #gateBox .gq-fno { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 800; font-size: 1.05em; color: var(--text); }
+    #gateBox .gq-al { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+    #gateBox .gq-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: #57463a; }
+    #gateBox .gq-route { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 800; }
+    #gateBox .gq-tag { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: #f1f5f9; color: #475569; }
+    #gateBox .gq-tag.warn { background: #ffedd5; color: #c2410c; }
+    #gateBox .gq-tag.bad { background: #fee2e2; color: #b91c1c; }
+    #gateBox .gq-tag.ok { background: #dcfce7; color: #15803d; }
+    #gateBox .gq-cs { grid-column: 2; font-size: 11.5px; color: var(--text-faint); }
+    #gateBox .gq-now { display: flex; align-items: center; gap: 8px; color: #dc2626; font-size: 12px; font-weight: 800; }
+    #gateBox .gq-now::before, #gateBox .gq-now::after { content: ""; flex: 1; height: 2px; background: #fca5a5; }
+    #gateBox .gq-empty { text-align: center; color: var(--text-muted); padding: 22px 10px; font-size: 14px; }
+  </style>
+
+  <form class="gq-form" id="gqForm" autocomplete="off">
+    <input id="gqInput" list="gqGates" inputmode="text" placeholder="Gate，例：B5" aria-label="Gate">
+    <datalist id="gqGates"></datalist>
+    <button type="submit">查詢</button>
+  </form>
+  <div class="gq-meta">
+    <span id="gqRange">預設顯示前後 2 小時</span>
+    <span><span id="gqUpdated"></span> <button type="button" class="gq-refresh" id="gqRefresh">🔄 更新資料</button></span>
+  </div>
+  <div class="gq-status" id="gqStatus"></div>
+
+  <button type="button" class="gq-more" id="gqEarlier" hidden>⬆ 顯示更早 2 小時</button>
+  <div class="gq-list" id="gqList"><div class="gq-empty">輸入 Gate 後按「查詢」</div></div>
+  <button type="button" class="gq-more" id="gqLater" hidden>⬇ 顯示更晚 2 小時</button>
+
+  <script>
+  (function () {
+    var API = 'https://briefing-package.zihchi.workers.dev/api/fids?airport=TPE&all=1';
+    var CACHE_KEY = 'gate-fids-cache-v1', LAST_GATE = 'gate-last-query';
+    var AIRLINES = { JX:'星宇', CI:'華航', BR:'長榮', AE:'華信', B7:'立榮', IT:'台灣虎航', CX:'國泰', UO:'香港快運', HX:'香港航空', NX:'澳門航空',
+      JL:'日航', NH:'全日空', MM:'樂桃', GK:'捷星日本', '7C':'濟州航空', KE:'大韓', OZ:'韓亞', TW:'德威', LJ:'真航空', ZE:'易斯達', BX:'釜山航空', RS:'首爾航空', YP:'Air Premia',
+      SQ:'新航', TR:'酷航', TG:'泰航', FD:'泰亞洲', VZ:'泰越捷', SL:'泰獅', WE:'泰微笑', VN:'越南航空', VJ:'越捷', QH:'越竹', PR:'菲航', '5J':'宿霧太平洋', Z2:'菲亞洲',
+      MH:'馬航', D7:'亞航X', AK:'亞航', OD:'馬印', GA:'印尼鷹航', JQ:'捷星', '3K':'捷星亞洲', QF:'澳航', NZ:'紐航', UA:'聯合', AA:'美國航空', DL:'達美', AS:'阿拉斯加', AC:'加航',
+      KL:'荷航', LH:'漢莎', TK:'土航', EK:'阿聯酋', QR:'卡達', EY:'阿提哈德', MU:'東航', CZ:'南航', CA:'國航', FM:'上航', MF:'廈航', HO:'吉祥', ZH:'深航', '3U':'川航', SC:'山東航',
+      HU:'海航', '9C':'春秋', BI:'汶萊', PG:'曼谷航空', '8M':'緬甸國際', K6:'吳哥航空', NO:'Neos', '5X':'UPS', FX:'FedEx', CV:'Cargolux', KZ:'日本貨物', PO:'Polar', K4:'Kalitta', '3S':'AeroLogic' };
+    var $ = function (id) { return document.getElementById(id); };
+    var DATA = null, fetchedAt = 0, before = 2, after = 2, gate = '';
+
+    function p2(n) { return String(n).padStart(2, '0'); }
+    // Gate 正規化：b05 / B 5 / b5 → B5
+    function normGate(g) {
+      var m = String(g || '').toUpperCase().replace(/\s+/g, '').match(/^([A-Z]*)0*(\d+)([A-Z]*)$/);
+      return m ? m[1] + m[2] + m[3] : String(g || '').toUpperCase().replace(/\s+/g, '');
+    }
+    // TDX 時間是台北當地時間（UTC+8）；一律以台北時間計算與顯示，不受手機所在時區影響
+    var TPE_OFF = 8 * 3600e3;
+    function toMs(s) { var m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - TPE_OFF : null; }
+    function hhmm(ms) { var d = new Date(ms + TPE_OFF); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function acType(f) {
+      for (var k in f) { if (/^(AcType|AircraftType|AircraftModel|AircraftTypeCode)$/i.test(k) && f[k]) return String(f[k]); }
+      return '';
+    }
+
+    // 把出發、到達合併成一列列（同時間、同 Gate、同航線的共掛航班併成一筆）
+    function buildRows(data) {
+      var rows = [];
+      function add(list, dir) {
+        (list || []).forEach(function (f) {
+          var sch = toMs(dir === 'D' ? f.ScheduleDepartureTime : f.ScheduleArrivalTime);
+          var est = toMs(dir === 'D' ? f.EstimatedDepartureTime : f.EstimatedArrivalTime);
+          var act = toMs(dir === 'D' ? f.ActualDepartureTime : f.ActualArrivalTime);
+          var t = act || est || sch; if (!t) return;
+          rows.push({ dir: dir, f: f, gate: normGate(f.Gate), sch: sch, est: est, act: act, t: t,
+            fno: (f.AirlineID || '') + String(f.FlightNumber || '').replace(/^0+(?=\d)/, ''),
+            other: dir === 'D' ? f.ArrivalAirportID : f.DepartureAirportID,
+            remark: (dir === 'D' ? f.DepartureRemark : f.ArrivalRemark) || '', ac: acType(f),
+            cargo: f.IsCargo === true || f.IsCargo === 'true', cs: Array.isArray(f.CodeShare) ? f.CodeShare : [] });
+        });
+      }
+      add(data.departures, 'D'); add(data.arrivals, 'A');
+      var groups = {};
+      rows.forEach(function (r) {
+        var k = [r.dir, r.gate, r.sch, r.other].join('|');
+        (groups[k] = groups[k] || []).push(r);
+      });
+      return Object.keys(groups).map(function (k) {
+        var g = groups[k];
+        // 實際執飛者：有列出 CodeShare 的那筆；否則第一筆
+        var main = g.find(function (r) { return r.cs.length; }) || g[0];
+        main.shares = g.filter(function (r) { return r !== main; }).map(function (r) { return r.fno; });
+        return main;
+      });
+    }
+
+    function remarkTag(s) {
+      if (!s) return '';
+      var cls = /取消|CANCEL/i.test(s) ? 'bad' : /延|DELAY|更改|CHANGE/i.test(s) ? 'warn' : /已|抵達|ARRIVED|DEPARTED|起飛/i.test(s) ? 'ok' : '';
+      return '<span class="gq-tag ' + cls + '">' + esc(s) + '</span>';
+    }
+
+    function render() {
+      var list = $('gqList'), status = $('gqStatus');
+      $('gqEarlier').hidden = $('gqLater').hidden = true;
+      if (!gate) { list.innerHTML = '<div class="gq-empty">輸入 Gate 後按「查詢」</div>'; return; }
+      if (!DATA) { list.innerHTML = '<div class="gq-empty">資料載入中…</div>'; return; }
+      var now = Date.now(), from = now - before * 3600e3, to = now + after * 3600e3;
+      var all = buildRows(DATA).filter(function (r) { return r.gate === gate; }).sort(function (a, b) { return a.t - b.t; });
+      var rows = all.filter(function (r) { return r.t >= from && r.t <= to; });
+      $('gqRange').innerHTML = '<b>' + esc(gate) + '</b>　' + hhmm(from) + '–' + hhmm(to) + '（前 ' + before + ' 小時、後 ' + after + ' 小時）';
+      $('gqEarlier').hidden = !all.some(function (r) { return r.t < from; });
+      $('gqLater').hidden = !all.some(function (r) { return r.t > to; });
+      if (!all.length) { list.innerHTML = '<div class="gq-empty">今天的資料中沒有 ' + esc(gate) + ' 的航班</div>'; return; }
+      if (!rows.length) { list.innerHTML = '<div class="gq-empty">這段時間 ' + esc(gate) + ' 沒有航班，可按上下方按鈕擴大時段</div>'; return; }
+      var html = '', nowShown = false;
+      rows.forEach(function (r) {
+        if (!nowShown && r.t > now) { html += '<div class="gq-now">現在 ' + hhmm(now) + '</div>'; nowShown = true; }
+        var changed = r.t !== r.sch && r.sch;
+        var timeSub = changed ? '<small>表定 ' + hhmm(r.sch) + '</small>' : '';
+        var route = r.dir === 'D' ? 'TPE → ' + esc(r.other) : esc(r.other) + ' → TPE';
+        html += '<div class="gq-row' + (r.t < now ? ' past' : '') + '">'
+          + '<div class="gq-time"><span class="' + (changed ? 'chg' : '') + '">' + hhmm(r.t) + '</span>' + timeSub + '</div>'
+          + '<div><div class="gq-l1"><span class="gq-dir ' + r.dir + '">' + (r.dir === 'D' ? '🛫 出發' : '🛬 到達') + '</span>'
+          + '<span class="gq-fno">' + esc(r.fno) + '</span><span class="gq-al">' + esc(AIRLINES[r.f.AirlineID] || r.f.AirlineID || '') + '</span></div>'
+          + '<div class="gq-l2"><span class="gq-route">' + route + '</span>'
+          + (r.ac ? '<span class="gq-tag">' + esc(r.ac) + '</span>' : '')
+          + (r.cargo ? '<span class="gq-tag">貨機</span>' : '')
+          + remarkTag(r.remark) + '</div></div>'
+          + (r.shares && r.shares.length ? '<div class="gq-cs">共掛 ' + esc(r.shares.join('、')) + '</div>' : '')
+          + '</div>';
+      });
+      if (!nowShown) html += '<div class="gq-now">現在 ' + hhmm(now) + '</div>';
+      list.innerHTML = html;
+    }
+
+    function fillGates() {
+      if (!DATA) return;
+      var set = {};
+      (DATA.departures || []).concat(DATA.arrivals || []).forEach(function (f) { var g = normGate(f.Gate); if (g) set[g] = 1; });
+      $('gqGates').innerHTML = Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).map(function (g) { return '<option value="' + g + '">'; }).join('');
+    }
+    function showUpdated() {
+      $('gqUpdated').textContent = fetchedAt ? '資料時間 ' + hhmm(fetchedAt) : '';
+    }
+
+    function load(force) {
+      var st = $('gqStatus');
+      if (!force && DATA && Date.now() - fetchedAt < 60000) { render(); return; }
+      st.className = 'gq-status'; st.textContent = '⏳ 讀取桃機即時航班…';
+      var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 15000);
+      fetch(API, { cache: 'no-store', signal: ctrl.signal })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) {
+          clearTimeout(tm);
+          if (!j || (!Array.isArray(j.departures) && !Array.isArray(j.arrivals))) throw new Error('資料格式不符');
+          DATA = j; fetchedAt = Date.now(); st.textContent = '';
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: fetchedAt, d: j })); } catch (e) {}
+          fillGates(); showUpdated(); render();
+        })
+        .catch(function () {
+          clearTimeout(tm);
+          var c = null; try { c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
+          if (c && c.d) {
+            DATA = c.d; fetchedAt = c.t;
+            st.className = 'gq-status err'; st.textContent = '⚠️ 目前無法連線，顯示 ' + hhmm(c.t) + ' 的資料';
+            fillGates(); showUpdated(); render();
+          } else {
+            st.className = 'gq-status err'; st.textContent = '⚠️ 無法取得桃機即時航班，請確認網路後按「🔄 更新資料」';
+            render();
+          }
+        });
+    }
+
+    $('gqForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      gate = normGate($('gqInput').value);
+      $('gqInput').value = gate;
+      before = 2; after = 2;
+      try { localStorage.setItem(LAST_GATE, gate); } catch (err) {}
+      $('gqInput').blur();
+      load(false);
+    });
+    $('gqRefresh').addEventListener('click', function () { load(true); });
+    $('gqEarlier').addEventListener('click', function () { before += 2; render(); });
+    $('gqLater').addEventListener('click', function () { after += 2; render(); });
+
+    try { var lg = localStorage.getItem(LAST_GATE); if (lg) { $('gqInput').value = lg; gate = lg; } } catch (e) {}
+    load(false);
+  })();
+  </script>
+</div>
