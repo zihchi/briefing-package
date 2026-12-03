@@ -17,6 +17,11 @@ on:
       - 'worker/**'
       - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
+    inputs:
+      set_secrets:
+        description: '同時重新上傳 TDX 金鑰到 Worker（金鑰有更換時才需要勾選）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,8 +53,19 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 平常只部署程式；TDX 金鑰已存在 Worker 上，不需每次重傳
+      # （2026-12-03 起每次重傳都被 Cloudflare 拒絕而整個部署失敗）
+      - name: Deploy worker
+        if: steps.check.outputs.ready == 'true' && inputs.set_secrets != true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+
+      # 手動執行並勾選 set_secrets 時：部署＋重新上傳 TDX 金鑰
       - name: Deploy worker + set TDX secrets
-        if: steps.check.outputs.ready == 'true'
+        if: steps.check.outputs.ready == 'true' && inputs.set_secrets == true
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
