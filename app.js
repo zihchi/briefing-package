@@ -2078,6 +2078,10 @@ function initCurfewCalculator() {
     const toLcl = (d) => new Date(d.getTime() + tzVal() * 3600000);
     const tzLabel = () => { const t = tzVal(); return `UTC${t > 0 ? '+' : (t === 0 ? '±' : '')}${t}`; };
     const dual = (utc) => `<div class="cf-lcl" style="font-weight:800;">${fullDT(toLcl(utc))} L ${tzLabel()}</div><div class="cf-utc" style="font-weight:700;font-size:.92em;">${fullDT(utc)} Z</div>`;
+    // 後推／起飛時間用「出發地」時區顯示（例：人在台北、宵禁在福岡）
+    const orgTz = () => { const v = parseInt($('cfOrgTz').value, 10); return isNaN(v) ? 8 : v; };
+    const orgLabel = () => { const t = orgTz(); return `UTC${t > 0 ? '+' : (t === 0 ? '±' : '')}${t}`; };
+    const dualOrg = (utc) => `<div class="cf-lcl" style="font-weight:800;">${fullDT(new Date(utc.getTime() + orgTz() * 3600000))} L ${orgLabel()}</div><div class="cf-utc" style="font-weight:700;font-size:.92em;">${fullDT(utc)} Z</div>`;
 
     const state = { type: 'parking', mode: 'zulu', sectorCount: 1, inputMode: 'block' };
     let gFirstOut = null; // latest Sector-1 off-block (UTC) for the countdown
@@ -2091,6 +2095,9 @@ function initCurfewCalculator() {
         if (i === 8) opt.selected = true;
         tzSel.add(opt);
     }
+    const orgSel = $('cfOrgTz');
+    orgSel.innerHTML = tzSel.innerHTML;
+    orgSel.value = '8';
 
     // ---- sectors (1 visible, up to 6) ----
     function sectorCard(i) {
@@ -2164,7 +2171,10 @@ function initCurfewCalculator() {
     }
     function updateTypeUI() {
         box.querySelectorAll('.cf-type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === state.type));
-        $('cfTypePill').style.transform = state.type === 'landing' ? 'translateX(0)' : 'translateX(100%)';
+        const idx = { landing: 0, parking: 1, takeoff: 2 }[state.type] || 0;
+        $('cfTypePill').style.transform = `translateX(${idx * 100}%)`;
+        $('cfTkoCard').classList.toggle('hide', state.type !== 'takeoff');
+        $('cfCurfewLabel').textContent = state.type === 'takeoff' ? 'Departure Curfew 最晚起飛（宵禁機場）' : 'Arrival Curfew 宵禁時間';
     }
     function updateInputModeUI() {
         const isBlock = state.inputMode === 'block';
@@ -2182,7 +2192,7 @@ function initCurfewCalculator() {
         $('cfDate').value = `${n.getUTCFullYear()}-${pad(n.getUTCMonth() + 1)}-${pad(n.getUTCDate())}`;
     }
 
-    function drawTimeline(sched, taMins, startD, endD) {
+    function drawTimeline(sched, taMins, startD, endD, finalTa, endLabel) {
         const c = $('cfTimeline'); if (!c) return;
         c.innerHTML = '';
         if (endD.getTime() <= startD.getTime()) return;
@@ -2216,8 +2226,18 @@ function initCurfewCalculator() {
             l.textContent = label + '\n' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + 'z';
             c.appendChild(l);
         };
+        // 起飛宵禁：最後一段落地後，在宵禁機場的地面時間
+        if (finalTa > 0 && sched.length) {
+            const last = sched[sched.length - 1];
+            const t = document.createElement('div');
+            t.className = 'cf-blk'; t.style.top = '42px'; t.style.color = '#78350f';
+            t.style.background = 'repeating-linear-gradient(45deg,#fde68a,#fde68a 6px,#f59e0b 6px,#f59e0b 12px)';
+            t.style.left = X(last.in.getTime()) + '%'; t.style.width = Math.max(W(finalTa), 0.5) + '%';
+            t.textContent = 'TA';
+            c.appendChild(t);
+        }
         addTick(startD, 'PUSH');
-        addTick(endD, 'IN');
+        addTick(endD, endLabel || 'IN');
     }
 
     function recompute() {
@@ -2250,7 +2270,10 @@ function initCurfewCalculator() {
         const tas = [...box.querySelectorAll('.cf-ta:not(.hide)')];
         const taMins = []; let taTotal = 0;
         tas.forEach(t => { const v = parseHM(t.querySelector('.cf-ta-in').value) || 0; taMins.push(v); taTotal += v; });
-        const grand = total + taTotal;
+        const isTko = state.type === 'takeoff';
+        const tkoTa = isTko ? (parseHM($('cfTkoTa').value) || 0) : 0;
+        const tkoTxo = isTko ? intVal($('cfTkoTxo')) : 0;
+        const grand = total + taTotal + tkoTa + tkoTxo;
         $('cfTotal').textContent = fmtDur(grand);
 
         const cf = curfewUTC();
@@ -2263,7 +2286,10 @@ function initCurfewCalculator() {
             return;
         }
 
-        const targetLastIn = state.type === 'parking' ? cf : new Date(cf.getTime() + lastTxi * 60000);
+        // 倒推起點：關車＝宵禁時間；落地＝宵禁＋最後一段 taxi in；起飛＝宵禁－Taxi Out－在宵禁機場的地面時間
+        const targetLastIn = state.type === 'parking' ? cf
+            : state.type === 'takeoff' ? new Date(cf.getTime() - (tkoTxo + tkoTa) * 60000)
+            : new Date(cf.getTime() + lastTxi * 60000);
         const sched = []; let cursorIn = targetLastIn;
         for (let i = secs.length - 1; i >= 0; i--) {
             const inT = cursorIn;
@@ -2275,17 +2301,21 @@ function initCurfewCalculator() {
         const firstTakeoff = new Date(firstOut.getTime() + durs[0].txo * 60000);
         gFirstOut = firstOut;
 
-        pbEl.style.color = ''; pbEl.innerHTML = dual(firstOut);
-        toEl.style.color = ''; toEl.innerHTML = dual(firstTakeoff);
+        pbEl.style.color = ''; pbEl.innerHTML = dualOrg(firstOut);
+        toEl.style.color = ''; toEl.innerHTML = dualOrg(firstTakeoff);
 
         let rows = '';
         sched.forEach((s, i) => {
             rows += `<div style="display:flex;justify-content:space-between;font-size:.8rem;"><span style="font-weight:800;color:#78716c;">Sector ${i + 1}</span><span class="cf-utc" style="font-family:ui-monospace,monospace;">OUT ${pad(s.out.getUTCHours())}${pad(s.out.getUTCMinutes())}z → IN ${pad(s.in.getUTCHours())}${pad(s.in.getUTCMinutes())}z</span></div>`;
         });
+        if (isTko) {
+            const pushT = new Date(cf.getTime() - tkoTxo * 60000);
+            rows += `<div style="display:flex;justify-content:space-between;font-size:.8rem;"><span style="font-weight:800;color:#b45309;">宵禁機場</span><span class="cf-utc" style="font-family:ui-monospace,monospace;">後推 ${pad(pushT.getUTCHours())}${pad(pushT.getUTCMinutes())}z → 起飛 ${pad(cf.getUTCHours())}${pad(cf.getUTCMinutes())}z</span></div>`;
+        }
         schEl.innerHTML = `<div class="cf-label" style="margin-bottom:4px;">回推時刻表 (UTC Z)</div>` + rows;
         schEl.classList.remove('hide');
 
-        drawTimeline(sched, taMins, firstOut, targetLastIn);
+        drawTimeline(sched, taMins, firstOut, isTko ? cf : targetLastIn, tkoTa, isTko ? 'TKOF' : 'IN');
         tlWrap.classList.remove('hide');
     }
 
@@ -2323,7 +2353,7 @@ function initCurfewCalculator() {
         else if (el.classList.contains('cf-nint')) el.value = (el.value || '').replace(/\D/g, '').slice(0, 3);
         recompute();
     });
-    box.addEventListener('change', (e) => { if (e.target && (e.target.id === 'cfDate' || e.target.id === 'cfTz')) recompute(); });
+    box.addEventListener('change', (e) => { if (e.target && (e.target.id === 'cfDate' || e.target.id === 'cfTz' || e.target.id === 'cfOrgTz')) recompute(); });
     box.addEventListener('focusin', (e) => {
         const el = e.target;
         if (el && el.classList && (el.classList.contains('cf-ntime') || el.classList.contains('cf-nint')))
@@ -2345,7 +2375,8 @@ function initCurfewCalculator() {
             const ta = box.querySelector(`.cf-ta[data-ta="${state.sectorCount - 1}"]`); if (ta) ta.classList.add('hide');
             state.sectorCount--;
         }
-        $('cfTz').value = '8';
+        $('cfTz').value = '8'; $('cfOrgTz').value = '8';
+        $('cfTkoTa').value = '01:00'; $('cfTkoTxo').value = '15';
         box.querySelectorAll('.cf-block, .cf-trip').forEach(i => i.value = '');
         box.querySelectorAll('.cf-txo, .cf-txi').forEach(i => i.value = '15');
         box.querySelectorAll('.cf-ta-in').forEach(i => i.value = '01:00');

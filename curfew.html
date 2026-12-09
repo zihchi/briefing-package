@@ -30,8 +30,10 @@
   #curfewBox .cf-ticklbl { position:absolute; top:60px; transform:translateX(-50%); font-size:9px; font-family:ui-monospace,monospace; background:rgba(255,255,255,.95); border:1px solid #e7ddd0; border-radius:4px; padding:1px 3px; white-space:pre-line; text-align:center; line-height:1.1; }
   #curfewBox .hide { display:none !important; }
 
+  #curfewBox #cfTypeToggle .app-toggle-btn { white-space:nowrap; font-size:.9em; padding:8px 4px; }
   @media (max-width: 480px) {
     #curfewBox .curfew-live-clock { font-size:1.5em; }
+    #curfewBox #cfTypeToggle .app-toggle-btn { font-size:.76em; }
   }
 </style>
 
@@ -52,17 +54,18 @@
       <div class="cf-count" id="curfewCountdown">距最晚後推 --:--:--</div>
     </div>
 
-    <!-- Curfew type -->
+    <!-- Curfew type：落地／關車（到達宵禁）、起飛（宵禁機場的起飛時限，例：福岡） -->
     <div class="app-toggle" id="cfTypeToggle">
       <button class="app-toggle-btn cf-type-btn" data-type="landing">Landing 落地</button>
       <button class="app-toggle-btn active cf-type-btn" data-type="parking">Parking 關車</button>
-      <div class="app-toggle-pill" id="cfTypePill" style="transform:translateX(100%);"></div>
+      <button class="app-toggle-btn cf-type-btn" data-type="takeoff">Takeoff 起飛</button>
+      <div class="app-toggle-pill" id="cfTypePill" style="width:calc(33.333% - 1.4px);transform:translateX(100%);"></div>
     </div>
 
     <!-- Curfew time -->
     <div class="cf-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span class="cf-label">Arrival Curfew 宵禁時間</span>
+        <span class="cf-label" id="cfCurfewLabel">Arrival Curfew 宵禁時間</span>
         <span class="cf-badge z" id="cfBadge" title="點此切換 Z / L">Z</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -71,6 +74,17 @@
         <select id="cfTz" class="cf-sel" style="flex:1 1 80px;"></select>
       </div>
       <div class="cf-label" id="cfConv" style="margin-top:6px;text-align:right;"></div>
+      <div class="cf-label" style="margin-top:2px;text-align:right;text-transform:none;letter-spacing:0;color:#c4b5a5;">時區＝宵禁機場的時區</div>
+    </div>
+
+    <!-- 起飛宵禁：在宵禁機場的地面時間與 Taxi Out -->
+    <div class="cf-card hide" id="cfTkoCard">
+      <div class="cf-label" style="margin-bottom:8px;">在宵禁機場 · 起飛前</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><div class="cf-label" style="text-align:center;">地面時間 TA (HH:MM)</div><input class="cf-in cf-ntime" id="cfTkoTa" inputmode="numeric" value="01:00"></div>
+        <div><div class="cf-label" style="text-align:center;">Taxi Out (分)</div><input class="cf-in cf-nint" id="cfTkoTxo" inputmode="numeric" value="15"></div>
+      </div>
+      <div class="cf-label" style="margin-top:8px;color:#a8a29e;font-weight:600;text-transform:none;letter-spacing:0;">ℹ️ 下方航段只填「飛到宵禁機場」的航段（例：台北 → 福岡）；從宵禁機場起飛的那段不用填。</div>
     </div>
 
     <!-- Sectors -->
@@ -95,6 +109,10 @@
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span class="cf-label">Total 全程時長 (含轉場)</span>
         <span id="cfTotal" style="font-family:ui-monospace,monospace;font-weight:800;color:#4a3627;font-size:1.1em;">--:--</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+        <span class="cf-label">出發地時區（後推、起飛時間）</span>
+        <select id="cfOrgTz" class="cf-sel" style="min-height:34px;padding:5px 8px;"></select>
       </div>
       <div style="border-top:1px solid #e7ddd0;margin-top:10px;padding-top:10px;">
         <div class="cf-label">Latest Off-Block 最晚後推 (Sector 1 OUT)</div>
