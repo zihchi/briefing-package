@@ -1,7 +1,7 @@
 // ==========================================
 // 📦 簡報箱 Service Worker - 離線強化版
 // ==========================================
-const CACHE_NAME = 'briefing-v155';
+const CACHE_NAME = 'briefing-v156';
 
 // ⬛ 本機靜態檔案：安裝時強制全部寫入快取
 const LOCAL_FILES = [
@@ -10,10 +10,6 @@ const LOCAL_FILES = [
   './app.js',
   './aviation-calculator.html',
   './ATIS.html',
-  './Captain_Logbook_Cloud.html',
-  './Captain_Logbook_Cloud.webmanifest',
-  './logbook.tailwind.css',
-  './logbook-ofp-ocr.js',
   './FDP.html',
   './FIDS.html',
   './wx-decode.html',
@@ -103,14 +99,8 @@ const HOT_IMAGES = [
 const CDN_FILES = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-  // 註：Captain_Logbook_Cloud.html 已改用本地預編譯 CSS（見 LOCAL_FILES logbook.tailwind.css）；
-  // 其餘頁面（index/LIDOPRO4/FDP…）仍使用下列 Play CDN，故保留預快取。
   'https://cdn.tailwindcss.com',
-  // Captain Logbook 圖表/天文計算相依，預先快取讓離線也能畫圖
-  'https://cdn.jsdelivr.net/npm/chart.js',
-  'https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2',
-  'https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js',
-  // OFP 截圖 OCR：Tesseract.js 主程式（worker/core/語言檔於首次使用時由 track-2 快取，之後離線可用）
+  // Tesseract.js 主程式（calendar.html 的截圖辨識使用；worker/core/語言檔於首次使用時快取）
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   // 外部開啟工具的相依程式庫：沒先開過也能離線使用
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',          // FDP 圖示
