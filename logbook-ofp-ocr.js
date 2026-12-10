@@ -12,10 +12,40 @@
   'use strict';
 
   // ── 本人身分（用來鎖定「我那一列」讀 T/O、L/D）。員編或姓名任一符合即可 ──
+  // 不寫死在原始碼（網站公開）；第一次使用時詢問，只存在本機 localStorage。
+  // 與 swap.html 共用同一個 key（crew_profile）。
+  const PROFILE_KEY = 'crew_profile';
+  function readProfile() {
+    try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function writeProfile(patch) {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...readProfile(), ...patch })); } catch (e) {}
+  }
+  // 英文姓名 → 比對用字詞，例：「ZIH-CHI HUNG」→ ZIH-CHI、ZIHCHI、ZIH、CHI、HUNG（只取 3 字以上避免誤判）
+  function nameTokensOf(en) {
+    const parts = String(en || '').toUpperCase().split(/[\s,\/]+/).filter(Boolean);
+    const out = new Set();
+    parts.forEach((p) => {
+      out.add(p);
+      if (p.includes('-')) { out.add(p.replace(/-/g, '')); p.split('-').forEach((x) => out.add(x)); }
+    });
+    return [...out].filter((t) => t.length >= 3);
+  }
   const OWNER = {
-    id: '2313068',
-    nameTokens: ['ZIH-CHI', 'ZIHCHI', 'ZIH', 'HUNG'],
+    get id() { return String(readProfile().id || '').trim(); },
+    get nameTokens() { return nameTokensOf(readProfile().nameEn); },
   };
+  // 第一次辨識時詢問員編與 OFP 上的英文姓名（取消則略過，起降改手動勾選）
+  function ensureOwner() {
+    const p = readProfile();
+    if (p.id && p.nameEn) return;
+    const id = p.id || (window.prompt('OFP 自動填入：請輸入你的員編（只存在這台裝置）', '') || '').trim();
+    const nameEn = p.nameEn || (window.prompt('請輸入 OFP 上你的英文姓名（例：TAI-MING WANG，只存在這台裝置）', '') || '').trim();
+    const patch = {};
+    if (id) patch.id = id;
+    if (nameEn) patch.nameEn = nameEn;
+    if (Object.keys(patch).length) writeProfile(patch);
+  }
 
   // Tesseract 資產（jsdelivr，已在 service worker CDN 快取清單；首次需連線，之後離線可用）
   const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -201,9 +231,10 @@
     const res = { to: null, ld: null, confident: false, note: '' };
 
     // 1) 找「我那一列」的 Y（員編優先，姓名次之）
-    let rowWord = words.find((wd) => norm(wd.text).includes(OWNER.id));
-    if (!rowWord) {
-      rowWord = words.find((wd) => OWNER.nameTokens.some((t) => norm(wd.text).includes(t)));
+    const ownerId = OWNER.id, ownerTokens = OWNER.nameTokens;
+    let rowWord = ownerId ? words.find((wd) => norm(wd.text).includes(ownerId)) : null;
+    if (!rowWord && ownerTokens.length) {
+      rowWord = words.find((wd) => ownerTokens.some((t) => norm(wd.text).includes(t)));
     }
     if (!rowWord) { res.note = '找不到你的機組列（員編/姓名），起降請自行勾選'; return res; }
     const rowY = rowWord.cy;
@@ -280,6 +311,7 @@
   // 主流程
   // ────────────────────────────────────────────────────────────────────────
   async function extract(src, onProgress) {
+    ensureOwner();
     onProgress && onProgress(0.05);
     const img = await toImage(src);
     const { proc, orig, w, h } = preprocess(img);
