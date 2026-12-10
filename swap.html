@@ -462,8 +462,8 @@
                             <option value="A321">A321</option>
                             <option value="A350">A350</option>
                         </select>
-                        <input type="text" id="in-a-id" placeholder="員編" value="2313068" oninput="syncText()">
-                        <input type="text" id="in-a-name" placeholder="姓名" value="洪子錡" oninput="syncText()">
+                        <input type="text" id="in-a-id" placeholder="員編" oninput="syncText()">
+                        <input type="text" id="in-a-name" placeholder="姓名" oninput="syncText()">
                     </div>
                     
                     <label style="margin-top: 15px;">Crew A - 換班前勤務</label>
@@ -920,6 +920,24 @@
             };
             html2pdf().set(opt).from(element).save();
         }
+    </script>
+    <script>
+        // 👤 Crew A（本人）的機隊／員編／姓名：不寫死在原始碼（網站公開），
+        // 第一次自己輸入後只存在這台裝置的 localStorage（與 OFP 自動填入共用 crew_profile）。
+        (function () {
+            const KEY = 'crew_profile';
+            const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+            const map = { 'in-a-fleet': 'fleet', 'in-a-id': 'id', 'in-a-name': 'name' };
+            const p = read();
+            Object.keys(map).forEach((elId) => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                if (p[map[elId]]) el.value = p[map[elId]];
+                el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+                    try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [map[elId]]: el.value.trim() })); } catch (e) {}
+                });
+            });
+        })();
     </script>
 </body>
 </html>
