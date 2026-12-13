@@ -586,6 +586,13 @@
     /* 頂列：下拉 + UTC 時鐘 + 重新整理，強制單列不換行（配合 iPhone 直列） */
     .app-topbar .tb-row { flex: 0 0 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
     .app-topbar #fd-select { flex: 1 1 auto; min-width: 0; max-width: 260px; margin: 0; }
+    /* 輸入航班號：打 725 自動選 JX725 */
+    .app-topbar #fd-num { flex: 0 0 auto; width: 58px; margin: 0; padding: 6px 6px; font-size: 0.85rem; font-weight: 800; text-align: center; font-family: ui-monospace,'SF Mono',Menlo,monospace; border: 1px solid var(--border); border-radius: var(--radius-btn); background: var(--surface); color: var(--text); }
+    .app-topbar #fd-num:focus { outline: none; border-color: var(--brand); }
+    .app-topbar #fd-num.nf { border-color: var(--danger); color: var(--danger); }
+    @media (max-width: 420px) {
+      .app-topbar #btn-reload-page .rl-txt { display: none; }
+    }
     .app-topbar .tb-utc { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-family: ui-monospace,'SF Mono',Menlo,monospace; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 800; color: var(--text); letter-spacing: 0.02em; }
     .app-topbar .tb-utc .u-lab { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: var(--brand); }
     /* 重新整理按鈕：跟著置頂欄一起捲動、貼右 */
@@ -719,9 +726,10 @@
 
   <header class="app-topbar">
     <div class="tb-row">
+      <input id="fd-num" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="JX#" title="輸入航班號（例：725）自動選擇 JX725" aria-label="輸入航班號">
       <select id="fd-select" title="選擇航班顯示資訊"><option value="">選擇航班…</option></select>
       <span id="tb-utc" class="tb-utc" title="UTC 現在時間（月/日 時:分:秒）"><span class="u-lab">UTC</span> --/-- --:--:--</span>
-      <button id="btn-reload-page" title="整頁重新整理（重抓所有資料，像重開 App）">🔄 重新整理</button>
+      <button id="btn-reload-page" title="整頁重新整理（重抓所有資料，像重開 App）">🔄<span class="rl-txt"> 重新整理</span></button>
     </div>
     <div id="fd-panel" class="fd-panel">
       <div class="fd-inner">
@@ -1643,8 +1651,41 @@
         document.getElementById('fd-fids').innerHTML='<span class="fd-note">'+twName+' FIDS 連線逾時或暫時無回應,請按「🔄 重新整理」再試一次</span>';
       });
     }
-    sel.addEventListener('change', function(){ if(sel.value) select(sel.value); else { panel.classList.remove('open'); clearSel(); } });
-    document.getElementById('fd-close').addEventListener('click', function(){ panel.classList.remove('open'); sel.value=''; clearSel(); });
+    sel.addEventListener('change', function(){ if(sel.value) select(sel.value); else { panel.classList.remove('open'); clearSel(); } syncNum(); });
+    document.getElementById('fd-close').addEventListener('click', function(){ panel.classList.remove('open'); sel.value=''; clearSel(); syncNum(); });
+
+    // ---- 輸入航班號：725、JX725、SJX0725 皆可；只剩唯一一班符合時自動選取，Enter 直接選完全相符的那班 ----
+    var num = document.getElementById('fd-num');
+    function numOf(fno){ return String(parseInt(fno, 10)); }
+    function syncNum(){ if(num && document.activeElement !== num){ num.value = sel.value ? numOf(sel.value) : ''; num.classList.remove('nf'); } }
+    function lookup(q){
+      var d = String(q || '').toUpperCase().replace(/^\s*S?JX\s*/, '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+      var all = window.flights || [];
+      if(!d) return { d: d, exact: null, cands: [] };
+      return { d: d, exact: all.find(function(f){ return numOf(f.flightNo) === d; }) || null,
+               cands: all.filter(function(f){ return numOf(f.flightNo).indexOf(d) === 0; }) };
+    }
+    function choose(f){
+      if(sel.value !== f.flightNo){ sel.value = f.flightNo; select(f.flightNo); }
+      num.classList.remove('nf'); num.value = numOf(f.flightNo); num.blur();
+    }
+    if(num){
+      num.addEventListener('input', function(){
+        var r = lookup(num.value);
+        num.classList.toggle('nf', !!r.d && !r.cands.length);
+        if(r.exact && r.cands.length === 1) choose(r.exact);   // 例：725 只有一班 → 直接選
+      });
+      num.addEventListener('keydown', function(e){
+        if(e.key !== 'Enter') return;
+        e.preventDefault();
+        var r = lookup(num.value);
+        if(r.exact) choose(r.exact);
+        else if(r.cands.length === 1) choose(r.cands[0]);
+        else num.classList.add('nf');
+      });
+      num.addEventListener('focus', function(){ try{ num.select(); }catch(e){} });
+      num.addEventListener('blur', function(){ if(!num.value) num.classList.remove('nf'); });
+    }
 
     // 還原上次選擇：手動重新整理（含「🔄 重新整理」鈕）時清空，其餘情況（切外部連結回來、被背景凍結後恢復）才還原。
     (function restore(){
@@ -1658,6 +1699,7 @@
       if(!ok){ clearSel(); return; }
       sel.value=saved;
       select(saved);
+      syncNum();
     })();
   })();
 
