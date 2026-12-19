@@ -2239,9 +2239,9 @@
                 const arrICAO = document.getElementById('inp-arr').value.toUpperCase();
 
                 if (actionType === 'create' && dateStr && fltInput) {
-                    const duplicate = flightLogs.find(l => l.date === dateStr && String(l.flt) === String(fltInput));
+                    const duplicate = flightLogs.find(l => isSameFlight(l, { date: dateStr, flt: fltInput, out: outT }));
                     if (duplicate) {
-                        if (confirm(`⚠️ 警告：系統中已經存在 ${dateStr} 航班號碼 JX${fltInput} 的紀錄。\n\n您要「更新 (Update)」原本的紀錄嗎？\n(取消則返回編輯)`)) {
+                        if (confirm(`⚠️ 警告：系統中已經存在 ${duplicate.date} ${duplicate.out || ''}Z 航班號碼 JX${fltInput} 的紀錄。\n\n您要「更新 (Update)」原本的紀錄嗎？\n(取消則返回編輯)`)) {
                             actionType = 'update';
                             document.getElementById('inp-index').value = duplicate.index;
                         } else {
@@ -2321,67 +2321,27 @@
             processSyncQueue();
         }
 
-        // 把一筆紀錄轉回 GAS 欄位（與表單儲存相同格式），供稽核一鍵修正使用
-        function logToPayload(l, action) {
-            return {
-                action: action, index: l.index, date: l.date, filght_number: 'JX' + l.flt,
-                airport_departure: l.dep, airport_arrival: l.arr, aircraft: l.reg || '',
-                time_blockout: l.out || '', time_takeoff: l.off || '', time_landing: l.on || '', time_blockin: l.in || '',
-                total_block: minsToStr(l.totalMins), total_air: minsToStr(l.airMins), total_night: minsToStr(l.nightMins),
-                duty: l.duty || '', passenger: Number(l.pax) || 0,
-                day_takeoff: Number(l.day_to) || 0, day_landing: Number(l.day_ldg) || 0,
-                night_takeoff: Number(l.night_to) || 0, night_landing: Number(l.night_ldg) || 0,
-                pilot1: l.pilot1 || '', pilot2: l.pilot2 || '', pilot3: l.pilot3 || '', pilot4: 'Self',
-                custom_fields: '', remarks: l.remarks || '', tags: '',
-                approach1_airport: l.arr, approach1_type: l.app || '', approach1_runway: l.rwy || '',
-                fob_out: l.fob_out || '', fob_off: '', fob_on: '', fob_in: l.fob_in || ''
-            };
+        // 同航班號、Block Out 相差 3 小時內才算重複
+        // （同一個 UTC 日期可能有兩班同號航班，例如 00:05Z 與 23:51Z，在台灣時間是不同天）
+        const DUP_WINDOW_MINS = 180;
+        function outStamp(date, out) {
+            if (!date) return null;
+            const [y, m, d] = String(date).split('-').map(Number);
+            const base = Date.UTC(y, m - 1, d) / 60000;
+            return (out && String(out).includes(':')) ? base + parseTimeToMins(out) : base;
         }
-
-        // 依機場日照重新判斷日/夜起降；回傳需要修正的 {log, day_to, night_to, day_ldg, night_ldg}
-        function findDayNightFixes() {
-            const fixes = [];
-            flightLogs.forEach(l => {
-                if (l.syncStatus || !('remarks' in l)) return; // 只修已同步自雲端的完整紀錄
-                const to = (Number(l.day_to) || 0) + (Number(l.night_to) || 0);
-                const ldg = (Number(l.day_ldg) || 0) + (Number(l.night_ldg) || 0);
-                if (!to && !ldg) return;
-                const nTo = to ? isNightAtAirport(l.date, l.dep, l.out, l.off) : null;
-                const nLdg = ldg ? isNightAtAirport(l.date, l.arr, l.out, l.on) : null;
-                const f = { log: l, day_to: Number(l.day_to) || 0, night_to: Number(l.night_to) || 0, day_ldg: Number(l.day_ldg) || 0, night_ldg: Number(l.night_ldg) || 0 };
-                let changed = false;
-                if (nTo !== null) { const d = nTo ? 0 : to, n = nTo ? to : 0; if (d !== f.day_to || n !== f.night_to) { f.day_to = d; f.night_to = n; changed = true; } }
-                if (nLdg !== null) { const d = nLdg ? 0 : ldg, n = nLdg ? ldg : 0; if (d !== f.day_ldg || n !== f.night_ldg) { f.day_ldg = d; f.night_ldg = n; changed = true; } }
-                if (changed) fixes.push(f);
-            });
-            return fixes;
-        }
-
-        function applyDayNightFixes() {
-            const fixes = findDayNightFixes();
-            if (!fixes.length) return;
-            if (!confirm(`依起降機場的實際日照，修正 ${fixes.length} 筆紀錄的日/夜起降分類？\n（只改日夜分類，次數與其他欄位不變）`)) return;
-            let queue = JSON.parse(localStorage.getItem(SYNC_QUEUE)) || [];
-            fixes.forEach(f => {
-                Object.assign(f.log, { day_to: f.day_to, night_to: f.night_to, day_ldg: f.day_ldg, night_ldg: f.night_ldg, syncStatus: 'pending' });
-                queue = queue.filter(q => String(q.index) !== String(f.log.index));
-                queue.push(logToPayload(f.log, 'update'));
-            });
-            localStorage.setItem(SYNC_QUEUE, JSON.stringify(queue));
-            localStorage.setItem(CACHE_FLIGHTS, JSON.stringify(flightLogs));
-            document.getElementById('audit-modal').classList.add('hidden');
-            renderStats();
-            processSyncQueue(true);
+        function isSameFlight(a, b) {
+            if (String(a.flt) !== String(b.flt)) return false;
+            const ta = outStamp(a.date, a.out), tb = outStamp(b.date, b.out);
+            if (ta === null || tb === null) return false;
+            const bothTimed = a.out && b.out && String(a.out).includes(':') && String(b.out).includes(':');
+            return bothTimed ? Math.abs(ta - tb) < DUP_WINDOW_MINS : a.date === b.date;
         }
 
         function runDataAudit() {
             const content = document.getElementById('audit-content');
             content.innerHTML = ''; let errorCount = 0;
             const valid = t => t && String(t).includes(':');
-            const seen = {};
-            flightLogs.forEach(l => { const k = l.date + '|' + l.flt; seen[k] = (seen[k] || 0) + 1; });
-            const dnFixes = findDayNightFixes();
-            const dnSet = new Set(dnFixes.map(f => f.log));
             flightLogs.forEach((l, idx) => {
                 let issues = [];
                 if (!l.date || l.date === '') issues.push("Invalid Date");
@@ -2393,10 +2353,9 @@
                     if (sum !== calcDuration(l.out, l.in)) issues.push(`時間順序異常（OUT ${l.out} → OFF ${l.off} → ON ${l.on} → IN ${l.in}）`);
                 }
                 if ((l.airMins || 0) > (l.totalMins || 0)) issues.push("Air Time 大於 Block Time");
-                if (seen[l.date + '|' + l.flt] > 1) issues.push("重複紀錄（同日同航班號）");
+                if (flightLogs.some(o => o !== l && isSameFlight(o, l))) issues.push("重複紀錄（同航班號，Block Out 相差 3 小時內）");
                 if (!l.reg || l.reg === 'N/A') issues.push("缺機號");
                 [l.dep, l.arr].forEach(a => { if (a && a.length === 4 && !getApt(a)) issues.push(`機場座標未收錄：${a}（日夜為估算）`); });
-                if (dnSet.has(l)) issues.push("日/夜起降分類與機場實際日照不符（可一鍵修正）");
                 if (issues.length > 0) {
                     errorCount++;
                     let fltStr = l.flt ? `JX${l.flt}` : "Unknown";
@@ -2405,7 +2364,6 @@
             });
             if (errorCount === 0) content.innerHTML = `<div class="flex flex-col items-center justify-center py-8"><svg class="w-14 h-14 text-[#34C759] mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p class="font-bold text-lg text-[var(--jx-dark)]">System Green</p></div>`;
             else content.insertAdjacentHTML('afterbegin', `<p class="mb-3 text-sm font-bold text-red-600">Found ${errorCount} suspicious entries:</p>`);
-            if (dnFixes.length) content.insertAdjacentHTML('afterbegin', `<button onclick="applyDayNightFixes()" class="w-full mb-3 bg-[var(--jx-gold-dark)] text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition-all">🌙 一鍵修正 ${dnFixes.length} 筆日/夜起降分類</button>`);
             document.getElementById('audit-modal').classList.remove('hidden');
         }
     </script>
