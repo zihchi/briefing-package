@@ -110,6 +110,23 @@
         <span id="sync-toast-text">Syncing...</span>
     </div>
 
+    <!-- 雲端密鑰 Modal -->
+    <div id="key-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-[110] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+            <div class="p-4 bg-[var(--jx-dark)]">
+                <h2 class="font-bold text-[var(--jx-gold)] tracking-wide">🔑 Logbook 密鑰</h2>
+            </div>
+            <div class="p-4 space-y-3">
+                <p id="key-msg" class="text-[13px] text-[var(--jx-gray)] leading-relaxed"></p>
+                <input type="password" id="key-input" autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full border border-[var(--jx-divider)] rounded-xl px-3 py-2.5 font-mono text-[15px] focus:outline-none focus:border-[var(--jx-gold)]" placeholder="輸入密鑰">
+                <div class="flex gap-3">
+                    <button id="key-cancel" class="w-1/3 bg-white text-[var(--jx-dark)] border border-[var(--jx-divider)] font-semibold py-3 rounded-xl active:scale-95 transition-all">稍後</button>
+                    <button id="key-save" class="w-2/3 bg-[var(--jx-gold-dark)] text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition-all">儲存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 新增機師到資料庫 Modal -->
     <div id="add-pilot-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
@@ -669,6 +686,38 @@
         const CACHE_AIRCRAFTS = 'jx_cache_aircrafts';
         const CACHE_PILOTS = 'jx_cache_pilots';
         const SYNC_QUEUE = 'jx_sync_queue';
+        const LOGBOOK_KEY = 'jx_logbook_key';
+
+        // 🔑 雲端密鑰：GAS 讀寫都要帶 key；存在本機，每台設備輸入一次
+        function getLogbookKey() {
+            try { return localStorage.getItem(LOGBOOK_KEY) || ''; } catch (e) { return ''; }
+        }
+        let keyPromptOpen = null;
+        function askLogbookKey(wrong) {
+            if (keyPromptOpen) return keyPromptOpen;
+            keyPromptOpen = new Promise(resolve => {
+                const modal = document.getElementById('key-modal');
+                const inp = document.getElementById('key-input');
+                document.getElementById('key-msg').textContent = wrong
+                    ? '密鑰不正確或已更換，請重新輸入。'
+                    : '雲端資料需要密鑰才能讀寫。請輸入 GAS 執行記錄裡的 Logbook 密鑰（每台設備只需輸入一次）。';
+                inp.value = '';
+                modal.classList.remove('hidden');
+                setTimeout(() => inp.focus(), 50);
+                const done = (val) => {
+                    modal.classList.add('hidden');
+                    document.getElementById('key-save').onclick = null;
+                    document.getElementById('key-cancel').onclick = null;
+                    keyPromptOpen = null;
+                    if (val) { try { localStorage.setItem(LOGBOOK_KEY, val); } catch (e) {} }
+                    resolve(val || '');
+                };
+                document.getElementById('key-save').onclick = () => done(inp.value.trim());
+                document.getElementById('key-cancel').onclick = () => done('');
+                inp.onkeydown = (ev) => { if (ev.key === 'Enter') done(inp.value.trim()); };
+            });
+            return keyPromptOpen;
+        }
 
         let routeMemory = JSON.parse(localStorage.getItem('jxRouteMemory')) || {};
         
@@ -999,15 +1048,22 @@
             }
             
             let remainingQueue = [];
-            for (let item of queue) {
+            let needKey = false;
+            for (let i = 0; i < queue.length; i++) {
+                const item = queue[i];
+                if (needKey) { remainingQueue.push(item); continue; }
                 try {
-                    await fetchWithTimeout(GAS_URL, {
-                        method: 'POST', mode: 'no-cors',
-                        body: new URLSearchParams(item),
+                    // 讀取 GAS 回應：確認雲端真的寫入（ok / status）才移出佇列
+                    const res = await fetchWithTimeout(GAS_URL, {
+                        method: 'POST',
+                        body: new URLSearchParams({ ...item, key: getLogbookKey() }),
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        timeout: 8000 // 8 秒超時
+                        timeout: 15000
                     });
-                    
+                    const r = await res.json();
+                    if (r && r.error === 'unauthorized') { needKey = true; remainingQueue.push(item); continue; }
+                    if (!r || !(r.ok || r.status)) throw new Error((r && r.error) || 'write not confirmed');
+
                     let logToUpdate = flightLogs.find(l => String(l.index) === String(item.index));
                     if (logToUpdate && logToUpdate.syncStatus) {
                         delete logToUpdate.syncStatus;
@@ -1019,6 +1075,14 @@
             }
             
             localStorage.setItem(SYNC_QUEUE, JSON.stringify(remainingQueue));
+
+            if (needKey) {
+                hideToast();
+                const k = await askLogbookKey(!!getLogbookKey());
+                if (k) return processSyncQueue(isManual);
+                showToast(`未輸入密鑰，${remainingQueue.length} 筆待上傳（已保存在本機）`);
+                return;
+            }
             
             if (remainingQueue.length === 0) {
                 if (queue.length >= 1) showToast("All offline data synced!");
@@ -1053,8 +1117,16 @@
             if(isFirstLoad) showToast("Fetching latest data...", true);
             
             try {
-                const response = await fetchWithTimeout(GAS_URL, { timeout: 8000 });
+                const response = await fetchWithTimeout(GAS_URL + '?key=' + encodeURIComponent(getLogbookKey()), { timeout: 8000 });
                 const data = await response.json(); 
+
+                if (data.error === 'unauthorized') {
+                    hideToast();
+                    const k = await askLogbookKey(!!getLogbookKey());
+                    if (k) return fetchDataFromCloud();
+                    showToast('未輸入密鑰：顯示本機資料，雲端暫不同步');
+                    return;
+                }
                 
                 if(data.error === "offline") {
                     if(isFirstLoad) showToast("Offline. Please connect to internet.");
