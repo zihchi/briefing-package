@@ -68,6 +68,15 @@
         #edit-banner { display: none; background: var(--jx-gold-dark); color: white; text-align: center; padding: calc(env(safe-area-inset-top) + 6px) 0 6px 0; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; transition: background-color 0.3s; }
         #edit-banner.show { display: block; }
 
+        /* ✅ 必填檢查 */
+        .req::after { content: ' *'; color: #D93025; font-weight: 700; }
+        body.view-mode .req::after { content: ''; }
+        .ios-list-item.missing { background: #FEF2F2 !important; box-shadow: inset 4px 0 0 #D93025; }
+        .ios-list-item.missing .ios-input::placeholder { color: #E57373; }
+        .ios-list-item.missing > span, .ios-list-item.missing > div > span:first-child { color: #C5221F !important; }
+        @keyframes jx-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+        .jx-shake { animation: jx-shake .35s ease; }
+        #entry-missing-hint b { color: #C5221F; }
         body.view-mode .ios-input, body.view-mode .jx-checkbox, body.view-mode textarea { pointer-events: none; opacity: 0.8; }
         body.view-mode select.ios-input { background-image: none; padding-right: 0; }
 
@@ -280,22 +289,22 @@
                         </div>
                         <div class="ios-list shadow-sm">
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium">Date (UTC)</span>
+                                <span class="text-[17px] font-medium req">Date (UTC)</span>
                                 <input type="date" id="inp-date" class="ios-input" onchange="updateEntryDash(); calculateTimes();">
                             </div>
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium">Flight Number</span>
+                                <span class="text-[17px] font-medium req">Flight Number</span>
                                 <div class="flex items-center w-3/5 justify-end">
                                     <span class="text-[var(--jx-gold-dark)] font-bold text-[17px] mr-1">JX</span>
                                     <input type="number" id="inp-flt" class="ios-input !w-auto !text-left flex-1 max-w-[80px]" placeholder="航班號碼" oninput="handleFltInput()" onblur="saveRouteMemory()">
                                 </div>
                             </div>
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium">Departure</span>
+                                <span class="text-[17px] font-medium req">Departure</span>
                                 <input type="text" id="inp-dep" class="ios-input uppercase" placeholder="出發地ICAO" maxlength="4" oninput="updateEntryDash()" onblur="saveRouteMemory(); calculateTimes();">
                             </div>
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium">Arrival</span>
+                                <span class="text-[17px] font-medium req">Arrival</span>
                                 <input type="text" id="inp-arr" class="ios-input uppercase" placeholder="目的地ICAO" maxlength="4" oninput="updateEntryDash()" onblur="saveRouteMemory(); calculateTimes();">
                             </div>
                         </div>
@@ -310,7 +319,7 @@
                                 <input type="text" id="inp-acft-select" class="ios-input font-bold !text-[var(--jx-gold-dark)] pointer-events-none" readonly value="A339">
                             </div>
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium">Registration</span>
+                                <span class="text-[17px] font-medium req">Registration</span>
                                 <select id="inp-reg" class="ios-input" onchange="handleRegistrationChange()">
                                     <option value="" disabled selected>Loading...</option>
                                 </select>
@@ -329,7 +338,7 @@
                         </div>
                         <div class="ios-list shadow-sm">
                             <div class="ios-list-item">
-                                <span class="text-[17px] font-medium text-[var(--jx-gray)]">Pilot 1</span>
+                                <span class="text-[17px] font-medium text-[var(--jx-gray)] req">Pilot 1</span>
                                 <input type="text" id="inp-pilot1" autocomplete="off" class="ios-input" placeholder="Search name..." oninput="pilotSuggest('pilot1')" onfocus="pilotSuggest('pilot1')" onblur="pilotBlur('pilot1')">
                             </div>
                             <div id="pilot1-suggest" class="hidden bg-white border-t border-[var(--jx-divider)] max-h-48 overflow-y-auto"></div>
@@ -364,19 +373,19 @@
                         
                         <div class="ios-list shadow-sm">
                             <div class="ios-list-item bg-white">
-                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider">Block Out</span>
+                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider req">Block Out</span>
                                 <input type="tel" id="inp-out" class="ios-input font-mono tracking-wider text-[var(--jx-dark)] font-bold text-lg bg-[#F8F6F3] rounded px-3 py-1 !w-24 focus:ring-1 focus:ring-[var(--jx-gold)] border border-[var(--jx-divider)]" placeholder="00:00" maxlength="5" oninput="handleTimeInput(event, 'inp-off')">
                             </div>
                             <div class="ios-list-item bg-white">
-                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider">Take Off</span>
+                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider req">Take Off</span>
                                 <input type="tel" id="inp-off" class="ios-input font-mono tracking-wider text-[var(--jx-dark)] font-bold text-lg bg-[#F8F6F3] rounded px-3 py-1 !w-24 focus:ring-1 focus:ring-[var(--jx-gold)] border border-[var(--jx-divider)]" placeholder="00:00" maxlength="5" oninput="handleTimeInput(event, 'inp-on')">
                             </div>
                             <div class="ios-list-item bg-white">
-                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider">Land On</span>
+                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider req">Land On</span>
                                 <input type="tel" id="inp-on" class="ios-input font-mono tracking-wider text-[var(--jx-dark)] font-bold text-lg bg-[#F8F6F3] rounded px-3 py-1 !w-24 focus:ring-1 focus:ring-[var(--jx-gold)] border border-[var(--jx-divider)]" placeholder="00:00" maxlength="5" oninput="handleTimeInput(event, 'inp-in')">
                             </div>
                             <div class="ios-list-item bg-white">
-                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider">Block In</span>
+                                <span class="text-[17px] font-medium text-[var(--jx-gray)] uppercase tracking-wider req">Block In</span>
                                 <input type="tel" id="inp-in" class="ios-input font-mono tracking-wider text-[var(--jx-dark)] font-bold text-lg bg-[#F8F6F3] rounded px-3 py-1 !w-24 focus:ring-1 focus:ring-[var(--jx-gold)] border border-[var(--jx-divider)]" placeholder="00:00" maxlength="5" oninput="handleTimeInput(event, null)">
                             </div>
                             <div class="ios-list-item bg-white border-t-2 border-[var(--jx-divider)]">
@@ -456,6 +465,7 @@
                     </div>
 
                     <!-- Action Buttons -->
+                    <p id="entry-missing-hint" class="hidden text-[13px] text-[var(--jx-gray)] text-center mb-2 px-4"></p>
                     <div class="pb-8" id="action-create">
                         <button onclick="queueAction('create')" class="w-full bg-[var(--jx-dark)] text-[var(--jx-gold)] font-bold tracking-wide py-4 rounded-xl shadow-lg hover:shadow-xl active:scale-95 transition-all text-lg">Save Logbook Entry</button>
                     </div>
@@ -1890,6 +1900,7 @@
             const box = document.getElementById(type + '-suggest');
             if (input) input.value = el.getAttribute('data-name') || '';
             if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            checkRequired(false);
         }
 
         function pilotBlur(type) {
@@ -2071,6 +2082,7 @@
             document.getElementById('dash-night-time').textContent = '00:00';
             
             setDateToUTCNow(); 
+            clearRequiredMarks();
             setFormMode('create'); 
             evaluateOperations(); 
             updateEntryDash();
@@ -2079,6 +2091,7 @@
         function viewLog(index) {
             const log = flightLogs.find(l => String(l.index) === String(index));
             if(!log) return;
+            clearRequiredMarks();
             document.getElementById('inp-index').value = log.index;
             document.getElementById('inp-date').value = log.date; 
             document.getElementById('inp-flt').value = log.flt;
@@ -2130,10 +2143,93 @@
             queueAction({ action: 'delete', index: index }, true);
         }
 
+        // ===== ✅ 必填檢查 =====
+        const REQ_FIELDS = [
+            ['inp-date', 'Date'], ['inp-flt', '航班號'], ['inp-dep', 'Departure'], ['inp-arr', 'Arrival'],
+            ['inp-reg', '機號'], ['inp-pilot1', 'Pilot 1'],
+            ['inp-out', 'Block Out'], ['inp-off', 'Take Off'], ['inp-on', 'Land On'], ['inp-in', 'Block In']
+        ];
+        const isHHMM = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ''));
+        function fieldProblem(id) {
+            const v = (document.getElementById(id).value || '').trim();
+            if (!v) return '未填';
+            if (id === 'inp-dep' || id === 'inp-arr') {
+                if (!/^[A-Za-z]{4}$/.test(v)) return '需 4 碼 ICAO';
+                if (id === 'inp-arr' && v.toUpperCase() === document.getElementById('inp-dep').value.trim().toUpperCase()) return '與出發地相同';
+            }
+            if (['inp-out', 'inp-off', 'inp-on', 'inp-in'].includes(id) && !isHHMM(v)) return '格式 HH:MM';
+            return '';
+        }
+        let validationShown = false;
+        function checkRequired(mark) {
+            const missing = [];
+            REQ_FIELDS.forEach(([id, label]) => {
+                const prob = fieldProblem(id);
+                const row = document.getElementById(id).closest('.ios-list-item');
+                if (prob) missing.push({ id, label: prob === '未填' ? label : `${label}（${prob}）` });
+                if (row && (mark || validationShown)) row.classList.toggle('missing', !!prob);
+            });
+            const hint = document.getElementById('entry-missing-hint');
+            if (hint) {
+                const inView = !document.body.classList.contains('view-mode');
+                hint.classList.toggle('hidden', !missing.length || !inView);
+                hint.innerHTML = missing.length ? `尚缺 ${missing.length} 項：<b>${missing.map(m => escapeHtml(m.label)).join('、')}</b>` : '';
+            }
+            return missing;
+        }
+        function clearRequiredMarks() {
+            validationShown = false;
+            document.querySelectorAll('#view-entry .ios-list-item.missing').forEach(r => r.classList.remove('missing'));
+            const hint = document.getElementById('entry-missing-hint'); if (hint) hint.classList.add('hidden');
+        }
+        // 非必填但值得確認的項目：回傳提醒文字陣列
+        function softWarnings() {
+            const w = [];
+            const g = id => (document.getElementById(id).value || '').trim();
+            const out = g('inp-out'), off = g('inp-off'), on = g('inp-on'), inn = g('inp-in');
+            if ([out, off, on, inn].every(isHHMM)) {
+                const sum = calcDuration(out, off) + calcDuration(off, on) + calcDuration(on, inn);
+                if (sum !== calcDuration(out, inn)) w.push(`時間順序怪怪的：OUT ${out} → OFF ${off} → ON ${on} → IN ${inn}`);
+                if (calcDuration(out, inn) > 20 * 60) w.push(`Block Time 超過 20 小時（${minsToStr(calcDuration(out, inn))}）`);
+            }
+            const names = ['inp-pilot1', 'inp-pilot2', 'inp-pilot3'].map(g);
+            const known = new Set((Array.isArray(dbPilots) ? dbPilots : []).flatMap(p => [p.formattedName, p.name]));
+            names.forEach((n, i) => { if (n && known.size && !known.has(n)) w.push(`Pilot ${i + 1}「${n}」不在機師資料庫（打錯字？可用「新增機師」加入）`); });
+            const filled = names.filter(Boolean);
+            if (new Set(filled).size !== filled.length) w.push('同一位機師填了兩次');
+            ['inp-dep', 'inp-arr'].forEach(id => { const a = g(id).toUpperCase(); if (a.length === 4 && !getApt(a)) w.push(`機場 ${a} 不在座標資料庫，日夜為估算`); });
+            if (!g('inp-pax')) w.push('Passengers 未填');
+            return w;
+        }
+        // 儲存前檢查：必填缺漏 → 標紅、捲到第一個、按鈕晃動；有提醒 → 列出讓你確認
+        function validateBeforeSave() {
+            validationShown = true;
+            const missing = checkRequired(true);
+            if (missing.length) {
+                const first = document.getElementById(missing[0].id);
+                const row = first.closest('.ios-list-item') || first;
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (first.tagName !== 'SELECT') setTimeout(() => first.focus({ preventScroll: true }), 350);
+                document.querySelectorAll('#action-create button, #action-edit button').forEach(b => {
+                    b.classList.remove('jx-shake'); void b.offsetWidth; b.classList.add('jx-shake');
+                });
+                if (navigator.vibrate) navigator.vibrate(60);
+                showToast(`還有 ${missing.length} 項必填未完成`);
+                return false;
+            }
+            const w = softWarnings();
+            if (w.length && !confirm('請確認以下項目：\n\n• ' + w.join('\n• ') + '\n\n仍要儲存嗎？')) return false;
+            return true;
+        }
+        // 已顯示過缺漏時，邊填邊更新紅框與提示
+        document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#view-entry')) checkRequired(false); });
+        document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#view-entry')) checkRequired(false); });
+
         function queueAction(actionType, isSilent = false) {
             let payloadData;
             if (typeof actionType === 'object') { payloadData = actionType; } 
             else {
+                if (!validateBeforeSave()) return;
                 saveRouteMemory();
                 const outT = document.getElementById('inp-out').value; const offT = document.getElementById('inp-off').value;
                 const onT = document.getElementById('inp-on').value; const inT = document.getElementById('inp-in').value;
@@ -2430,6 +2526,8 @@
             notes.push('• Pilot、Passengers、Approach：此畫面沒有，請手動補');
 
             ofpRenderSummary(filled, missing, notes, cross);
+            // OCR 填完後直接顯示還缺哪些必填（例如機號、機師）
+            validationShown = true; checkRequired(true);
         }
 
         function ofpRenderSummary(filled, missing, notes, cross) {
