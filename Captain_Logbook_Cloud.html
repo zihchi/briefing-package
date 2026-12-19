@@ -574,6 +574,10 @@
             </div>
             
             <div class="mt-8 px-4 mb-8 md:max-w-3xl lg:max-w-5xl mx-auto">
+                <!-- 近期經歷：90 天內 PF 起降次數（不受上方時間篩選影響） -->
+                <div class="text-xs font-semibold text-[var(--jx-gray)] uppercase mb-2 ml-2">Recency（近期經歷 · 90 天）</div>
+                <div class="ios-list rounded-xl overflow-hidden shadow-sm mb-6" id="stat-recency"></div>
+
                 <!-- 累計飛時限制（滾動區間，以今天 UTC 為止；不受上方時間篩選影響） -->
                 <div class="text-xs font-semibold text-[var(--jx-gray)] uppercase mb-2 ml-2">Block Time Limits（累計飛時限制）</div>
                 <div class="ios-list rounded-xl overflow-hidden shadow-sm mb-6" id="stat-block-limits"></div>
@@ -681,6 +685,39 @@
         };
 
         const GAS_URL = "https://script.google.com/macros/s/AKfycbzSlu8YhQUmRK_LID7P2xiXenLMiyskyQYcnuRadp16eUTtZB4YzNIR5oUjSp5qF7keug/exec"; 
+
+        // 🌍 機場座標：內建常用機場 + 全球機場表（data/airports-latlon.json，OpenFlights，約 7500 個；SW 預快取，離線可用）
+        let APT_EXTRA = {};
+        fetch('data/airports-latlon.json').then(r => r.json()).then(d => {
+            APT_EXTRA = (d && d.map) || {};
+            if (!document.getElementById('view-entry').classList.contains('hidden')) calculateTimes();
+        }).catch(() => {});
+        function getApt(icao) {
+            const k = String(icao || '').trim().toUpperCase();
+            if (AIRPORT_DB[k]) return AIRPORT_DB[k];
+            const e = APT_EXTRA[k];
+            return e ? { lat: e[0], lon: e[1] } : null;
+        }
+
+        // 某時刻（UTC）在該機場是否為夜間：太陽高度 ≤ -6°（民用曙暮光，與夜航時間定義一致）
+        // dateStr = Block Out 的 UTC 日期；t 早於 Block Out 代表已跨過 UTC 午夜
+        // 回傳 true/false；機場座標未知或日照函式庫未載入時回傳 null
+        function isNightAtAirport(dateStr, icao, outT, t) {
+            const ap = getApt(icao);
+            if (!ap || typeof SunCalc === 'undefined' || !dateStr || !t || !String(t).includes(':')) return null;
+            const [yy, mm, dd] = dateStr.split('-').map(Number);
+            let m = parseTimeToMins(t);
+            if (outT && String(outT).includes(':') && m < parseTimeToMins(outT)) m += 1440;
+            const when = new Date(Date.UTC(yy, mm - 1, dd) + m * 60000);
+            return SunCalc.getPosition(when, ap.lat, ap.lon).altitude <= -6 * Math.PI / 180;
+        }
+        // 起飛看出發機場、落地看目的機場；座標未知時退回舊規則（10–22Z 視為夜間，僅適用台灣附近）
+        function classifyNight(dateStr, icao, outT, t) {
+            const r = isNightAtAirport(dateStr, icao, outT, t);
+            if (r !== null) return { night: r, est: false };
+            const h = parseInt(String(t).split(':')[0]);
+            return { night: h >= 10 && h < 22, est: true };
+        }
 
         const CACHE_FLIGHTS = 'jx_cache_flights';
         const CACHE_AIRCRAFTS = 'jx_cache_aircrafts';
@@ -866,8 +903,8 @@
         function calcNightTimePrecision(dateStr, depICAO, arrICAO, outT, inT) {
             try {
                 if(!dateStr || !outT || !inT || !depICAO || !arrICAO) return 0;
-                const dep = AIRPORT_DB[depICAO.toUpperCase()];
-                const arr = AIRPORT_DB[arrICAO.toUpperCase()];
+                const dep = getApt(depICAO);
+                const arr = getApt(arrICAO);
                 const outM = parseTimeToMins(outT);
                 let inM = parseTimeToMins(inT);
                 
@@ -890,19 +927,21 @@
                 let nightMins = 0;
                 const CIVIL_TWILIGHT_RAD = -6 * (Math.PI / 180); 
 
-                let depLon = dep.lon; let arrLon = arr.lon;
-                if (Math.abs(arrLon - depLon) > 180) {
-                    if (depLon < 0) depLon += 360;
-                    if (arrLon < 0) arrLon += 360;
-                }
+                // 沿大圓航線內插位置（實際航路接近大圓；例如 TPE→LAX 會往北經過約 45–50°N）
+                const rad = Math.PI / 180;
+                const toVec = (p) => [Math.cos(p.lat*rad)*Math.cos(p.lon*rad), Math.cos(p.lat*rad)*Math.sin(p.lon*rad), Math.sin(p.lat*rad)];
+                const A = toVec(dep), B = toVec(arr);
+                const omega = Math.acos(Math.min(1, Math.max(-1, A[0]*B[0] + A[1]*B[1] + A[2]*B[2])));
+                const posAt = (f) => {
+                    if (omega < 1e-6) return { lat: dep.lat, lon: dep.lon };
+                    const s1 = Math.sin((1 - f) * omega) / Math.sin(omega), s2 = Math.sin(f * omega) / Math.sin(omega);
+                    const x = s1*A[0] + s2*B[0], y = s1*A[1] + s2*B[1], z = s1*A[2] + s2*B[2];
+                    return { lat: Math.atan2(z, Math.hypot(x, y)) / rad, lon: Math.atan2(y, x) / rad };
+                };
 
                 for(let m = 0; m < totalMins; m++) {
                     const currentMinAbsolute = outM + m;
-                    const fraction = m / totalMins;
-                    const curLat = dep.lat + (arr.lat - dep.lat) * fraction;
-                    
-                    let curLon = depLon + (arrLon - depLon) * fraction;
-                    if (curLon > 180) curLon -= 360; 
+                    const { lat: curLat, lon: curLon } = posAt(m / totalMins);
 
                     const curTimeObj = new Date(utcDateBase.getTime() + currentMinAbsolute * 60000);
                     const sunPos = SunCalc.getPosition(curTimeObj, curLat, curLon);
@@ -1323,20 +1362,21 @@
             const resTo = document.getElementById('to-result');
             const resLdg = document.getElementById('ldg-result');
 
+            const dateStr = document.getElementById('inp-date').value;
+            const outT = document.getElementById('inp-out').value;
+            const estNote = ' <span class="text-[11px] font-normal text-[var(--jx-gray)]">（機場座標未知，估算）</span>';
             if (chkTo) {
                 if (offT && offT.includes(':')) {
-                    const h = parseInt(offT.split(':')[0]);
-                    const isDay = !(h >= 10 && h < 22);
-                    resTo.innerHTML = isDay ? '☀️ Day Takeoff (+1)' : '🌙 Night Takeoff (+1)';
+                    const c = classifyNight(dateStr, document.getElementById('inp-dep').value, outT, offT);
+                    resTo.innerHTML = (c.night ? '🌙 Night Takeoff (+1)' : '☀️ Day Takeoff (+1)') + (c.est ? estNote : '');
                     resTo.classList.remove('hidden');
                 } else { resTo.innerHTML = '⚠️ Input full "Take Off" time.'; resTo.classList.remove('hidden'); }
             } else resTo.classList.add('hidden');
 
             if (chkLdg) {
                 if (onT && onT.includes(':')) {
-                    const h = parseInt(onT.split(':')[0]);
-                    const isDay = !(h >= 10 && h < 22);
-                    resLdg.innerHTML = isDay ? '☀️ Day Landing (+1)' : '🌙 Night Landing (+1)';
+                    const c = classifyNight(dateStr, document.getElementById('inp-arr').value, outT, onT);
+                    resLdg.innerHTML = (c.night ? '🌙 Night Landing (+1)' : '☀️ Day Landing (+1)') + (c.est ? estNote : '');
                     resLdg.classList.remove('hidden');
                 } else { resLdg.innerHTML = '⚠️ Input full "Land On" time.'; resLdg.classList.remove('hidden'); }
             } else resLdg.classList.add('hidden');
@@ -1617,6 +1657,7 @@
 
             renderChart(sortedLogs);
             renderBlockLimits();
+            renderRecency();
         }
 
         // 累計飛時限制：連續 7 天 / 30 天 / 90 天 / 12 個月（皆含今天，日期以 UTC 計）
@@ -1671,6 +1712,57 @@
                         </div>
                     </div>`;
             }).join('');
+        }
+
+        // 近期經歷：90 天內至少 3 次起飛與 3 次落地（僅計 Logbook 中的 PF 紀錄，模擬機不計入，供參考）
+        function renderRecency() {
+            const el = document.getElementById('stat-recency');
+            if (!el) return;
+            const now = new Date();
+            const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+            const ymd = d => d.toISOString().slice(0, 10);
+            const start = new Date(today); start.setUTCDate(start.getUTCDate() - 89);
+            const startStr = ymd(start), todayStr = ymd(today);
+            const toDates = [], ldgDates = [];
+            let nTo = 0, nLdg = 0;
+            flightLogs.forEach(l => {
+                if (!l.date) return;
+                const to = (Number(l.day_to) || 0) + (Number(l.night_to) || 0);
+                const ldg = (Number(l.day_ldg) || 0) + (Number(l.night_ldg) || 0);
+                for (let i = 0; i < to; i++) toDates.push(l.date);
+                for (let i = 0; i < ldg; i++) ldgDates.push(l.date);
+                if (l.date >= startStr && l.date <= todayStr) { nTo += Number(l.night_to) || 0; nLdg += Number(l.night_ldg) || 0; }
+            });
+            toDates.sort().reverse(); ldgDates.sort().reverse();
+            const inWin = arr => arr.filter(d => d >= startStr && d <= todayStr).length;
+            const cTo = inWin(toDates), cLdg = inWin(ldgDates);
+            // 有效至：第 3 近那次起降的日期 + 90 天
+            const expOf = arr => {
+                if (arr.length < 3) return null;
+                const d = new Date(arr[2] + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 90); return d;
+            };
+            const eTo = expOf(toDates), eLdg = expOf(ldgDates);
+            const exp = (eTo && eLdg) ? (eTo < eLdg ? eTo : eLdg) : null;
+            const daysLeft = exp ? Math.round((exp - today) / 86400000) : -1;
+            const ok = cTo >= 3 && cLdg >= 3 && daysLeft >= 0;
+            const color = !ok ? '#D93025' : daysLeft <= 14 ? '#E8A33D' : '#34A853';
+            const fmt = d => `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+            const status = ok
+                ? `有效至 <b>${fmt(exp)}</b>（剩 ${daysLeft} 天）`
+                : '<b>未滿足</b>：90 天內需各 3 次起飛與落地';
+            const cell = (label, n) => `<div class="text-center flex-1"><div class="text-[10px] text-[var(--jx-gray)] font-semibold uppercase tracking-wider">${label}</div><div class="font-mono text-lg font-bold" style="color:${n >= 3 ? 'var(--jx-dark)' : '#D93025'}">${n}<span class="text-[11px] text-gray-400 font-normal"> / 3</span></div></div>`;
+            el.innerHTML = `
+                <div class="p-3 bg-white">
+                    <div class="flex items-center gap-2 text-sm text-[var(--jx-dark)]">
+                        <span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block;flex-shrink:0"></span>
+                        <span>${status}</span>
+                    </div>
+                    <div class="flex mt-3 divide-x divide-[var(--jx-divider)]">
+                        ${cell('PF 起飛', cTo)}${cell('PF 落地', cLdg)}
+                        <div class="text-center flex-1"><div class="text-[10px] text-[var(--jx-gray)] font-semibold uppercase tracking-wider">夜間 起/落</div><div class="font-mono text-lg font-bold text-[var(--jx-dark)]">${nTo} / ${nLdg}</div></div>
+                    </div>
+                    <div class="text-[10px] text-gray-400 mt-2">${fmt(start)}–${fmt(today)}（UTC）。僅計 Logbook 中的 PF 起降，模擬機不計入，請以公司紀錄為準。</div>
+                </div>`;
         }
 
         function showListModal(title, type) {
@@ -2064,8 +2156,8 @@
 
                 const chkTo = document.getElementById('chk-to').checked; const chkLdg = document.getElementById('chk-ldg').checked;
                 let dayTo = 0, nightTo = 0, dayLdg = 0, nightLdg = 0;
-                if(chkTo && offT && offT.includes(':')) { const h = parseInt(offT.split(':')[0]); if(!(h >= 10 && h < 22)) dayTo = 1; else nightTo = 1; }
-                if(chkLdg && onT && onT.includes(':')) { const h = parseInt(onT.split(':')[0]); if(!(h >= 10 && h < 22)) dayLdg = 1; else nightLdg = 1; }
+                if(chkTo && offT && offT.includes(':')) { if (classifyNight(dateStr, depICAO, outT, offT).night) nightTo = 1; else dayTo = 1; }
+                if(chkLdg && onT && onT.includes(':')) { if (classifyNight(dateStr, arrICAO, outT, onT).night) nightLdg = 1; else dayLdg = 1; }
                 
                 const nTimeMins = parseTimeToMins(document.getElementById('inp-night').value);
 
@@ -2133,15 +2225,82 @@
             processSyncQueue();
         }
 
+        // 把一筆紀錄轉回 GAS 欄位（與表單儲存相同格式），供稽核一鍵修正使用
+        function logToPayload(l, action) {
+            return {
+                action: action, index: l.index, date: l.date, filght_number: 'JX' + l.flt,
+                airport_departure: l.dep, airport_arrival: l.arr, aircraft: l.reg || '',
+                time_blockout: l.out || '', time_takeoff: l.off || '', time_landing: l.on || '', time_blockin: l.in || '',
+                total_block: minsToStr(l.totalMins), total_air: minsToStr(l.airMins), total_night: minsToStr(l.nightMins),
+                duty: l.duty || '', passenger: Number(l.pax) || 0,
+                day_takeoff: Number(l.day_to) || 0, day_landing: Number(l.day_ldg) || 0,
+                night_takeoff: Number(l.night_to) || 0, night_landing: Number(l.night_ldg) || 0,
+                pilot1: l.pilot1 || '', pilot2: l.pilot2 || '', pilot3: l.pilot3 || '', pilot4: 'Self',
+                custom_fields: '', remarks: l.remarks || '', tags: '',
+                approach1_airport: l.arr, approach1_type: l.app || '', approach1_runway: l.rwy || '',
+                fob_out: l.fob_out || '', fob_off: '', fob_on: '', fob_in: l.fob_in || ''
+            };
+        }
+
+        // 依機場日照重新判斷日/夜起降；回傳需要修正的 {log, day_to, night_to, day_ldg, night_ldg}
+        function findDayNightFixes() {
+            const fixes = [];
+            flightLogs.forEach(l => {
+                if (l.syncStatus || !('remarks' in l)) return; // 只修已同步自雲端的完整紀錄
+                const to = (Number(l.day_to) || 0) + (Number(l.night_to) || 0);
+                const ldg = (Number(l.day_ldg) || 0) + (Number(l.night_ldg) || 0);
+                if (!to && !ldg) return;
+                const nTo = to ? isNightAtAirport(l.date, l.dep, l.out, l.off) : null;
+                const nLdg = ldg ? isNightAtAirport(l.date, l.arr, l.out, l.on) : null;
+                const f = { log: l, day_to: Number(l.day_to) || 0, night_to: Number(l.night_to) || 0, day_ldg: Number(l.day_ldg) || 0, night_ldg: Number(l.night_ldg) || 0 };
+                let changed = false;
+                if (nTo !== null) { const d = nTo ? 0 : to, n = nTo ? to : 0; if (d !== f.day_to || n !== f.night_to) { f.day_to = d; f.night_to = n; changed = true; } }
+                if (nLdg !== null) { const d = nLdg ? 0 : ldg, n = nLdg ? ldg : 0; if (d !== f.day_ldg || n !== f.night_ldg) { f.day_ldg = d; f.night_ldg = n; changed = true; } }
+                if (changed) fixes.push(f);
+            });
+            return fixes;
+        }
+
+        function applyDayNightFixes() {
+            const fixes = findDayNightFixes();
+            if (!fixes.length) return;
+            if (!confirm(`依起降機場的實際日照，修正 ${fixes.length} 筆紀錄的日/夜起降分類？\n（只改日夜分類，次數與其他欄位不變）`)) return;
+            let queue = JSON.parse(localStorage.getItem(SYNC_QUEUE)) || [];
+            fixes.forEach(f => {
+                Object.assign(f.log, { day_to: f.day_to, night_to: f.night_to, day_ldg: f.day_ldg, night_ldg: f.night_ldg, syncStatus: 'pending' });
+                queue = queue.filter(q => String(q.index) !== String(f.log.index));
+                queue.push(logToPayload(f.log, 'update'));
+            });
+            localStorage.setItem(SYNC_QUEUE, JSON.stringify(queue));
+            localStorage.setItem(CACHE_FLIGHTS, JSON.stringify(flightLogs));
+            document.getElementById('audit-modal').classList.add('hidden');
+            renderStats();
+            processSyncQueue(true);
+        }
+
         function runDataAudit() {
             const content = document.getElementById('audit-content');
             content.innerHTML = ''; let errorCount = 0;
+            const valid = t => t && String(t).includes(':');
+            const seen = {};
+            flightLogs.forEach(l => { const k = l.date + '|' + l.flt; seen[k] = (seen[k] || 0) + 1; });
+            const dnFixes = findDayNightFixes();
+            const dnSet = new Set(dnFixes.map(f => f.log));
             flightLogs.forEach((l, idx) => {
                 let issues = [];
                 if (!l.date || l.date === '') issues.push("Invalid Date");
                 if (!l.dep || !l.arr || l.dep.length > 4) issues.push(`Invalid Airport (${l.dep}/${l.arr})`);
                 if (l.totalMins <= 0) issues.push("Zero Block Time");
                 if (l.totalMins > 1200) issues.push(`Unusual Block Time (>20h)`);
+                if ([l.out, l.off, l.on, l.in].every(valid)) {
+                    const sum = calcDuration(l.out, l.off) + calcDuration(l.off, l.on) + calcDuration(l.on, l.in);
+                    if (sum !== calcDuration(l.out, l.in)) issues.push(`時間順序異常（OUT ${l.out} → OFF ${l.off} → ON ${l.on} → IN ${l.in}）`);
+                }
+                if ((l.airMins || 0) > (l.totalMins || 0)) issues.push("Air Time 大於 Block Time");
+                if (seen[l.date + '|' + l.flt] > 1) issues.push("重複紀錄（同日同航班號）");
+                if (!l.reg || l.reg === 'N/A') issues.push("缺機號");
+                [l.dep, l.arr].forEach(a => { if (a && a.length === 4 && !getApt(a)) issues.push(`機場座標未收錄：${a}（日夜為估算）`); });
+                if (dnSet.has(l)) issues.push("日/夜起降分類與機場實際日照不符（可一鍵修正）");
                 if (issues.length > 0) {
                     errorCount++;
                     let fltStr = l.flt ? `JX${l.flt}` : "Unknown";
@@ -2150,6 +2309,7 @@
             });
             if (errorCount === 0) content.innerHTML = `<div class="flex flex-col items-center justify-center py-8"><svg class="w-14 h-14 text-[#34C759] mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p class="font-bold text-lg text-[var(--jx-dark)]">System Green</p></div>`;
             else content.insertAdjacentHTML('afterbegin', `<p class="mb-3 text-sm font-bold text-red-600">Found ${errorCount} suspicious entries:</p>`);
+            if (dnFixes.length) content.insertAdjacentHTML('afterbegin', `<button onclick="applyDayNightFixes()" class="w-full mb-3 bg-[var(--jx-gold-dark)] text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition-all">🌙 一鍵修正 ${dnFixes.length} 筆日/夜起降分類</button>`);
             document.getElementById('audit-modal').classList.remove('hidden');
         }
     </script>
