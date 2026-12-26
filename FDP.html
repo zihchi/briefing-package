@@ -168,6 +168,11 @@
             </div>
             
         </div>
+
+        <!-- 4.7.5 限制總表：點開全螢幕看圖 -->
+        <button type="button" onclick="ftlOpen()" class="w-full md:w-auto flex items-center justify-center gap-2 bg-[#0f172a] text-[#bfa276] font-bold text-[0.85rem] px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition-all shrink-0">
+            <i class="fas fa-table"></i> 限制總表 (4.7.5)
+        </button>
     </header>
 
     <!-- Main Layout -->
@@ -1724,6 +1729,99 @@ function drawTimelineEngine(containerId, start, end, actMins, limMins, hasDHD, d
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
+</script>
+<!-- ===== 4.7.5 Flight Time Limitation 總表檢視器：雙指縮放 / 雙擊放大 / ＋− ===== -->
+<style>
+#ftl-view { position: fixed; inset: 0; z-index: 9999; background: #0f172a; display: flex; flex-direction: column; }
+#ftl-view[hidden] { display: none; }
+#ftl-head { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); background: #0f172a; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
+#ftl-head b { flex: 1; min-width: 0; font-size: 14px; color: #bfa276; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ftl-head button { min-width: 40px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 14px; }
+#ftl-head .ftl-close { border-color: #ef4444; color: #fca5a5; }
+#ftl-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: #fff; }
+#ftl-img { display: block; width: 100%; height: auto; max-width: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#ftl-tip { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(15,23,42,.85); color: #e2e8f0; font-size: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+</style>
+<div id="ftl-view" hidden role="dialog" aria-label="Flight Time Limitation 4.7.5">
+    <div id="ftl-head">
+        <b>Flight Time Limitation (4.7.5)</b>
+        <button type="button" onclick="ftlZoom(1/1.4)" aria-label="縮小">−</button>
+        <button type="button" onclick="ftlZoom(1.4)" aria-label="放大">＋</button>
+        <button type="button" onclick="ftlFit()" aria-label="符合寬度">⤢</button>
+        <button type="button" class="ftl-close" onclick="ftlClose()" aria-label="關閉">✕</button>
+    </div>
+    <div id="ftl-body"><img id="ftl-img" alt="Flight Time Limitation 4.7.5 總表" draggable="false"></div>
+    <div id="ftl-tip">雙指縮放 · 雙擊放大</div>
+</div>
+<script>
+(function () {
+    var SRC = 'images/fom-475-ftl.webp';
+    var view = document.getElementById('ftl-view'), body = document.getElementById('ftl-body'), img = document.getElementById('ftl-img');
+    var scale = 1, MIN = 1, MAX = 5;
+
+    // 以 (cx, cy)（相對於可視區）為中心改變縮放，讓手指下的內容留在原位
+    function setScale(next, cx, cy) {
+        next = Math.max(MIN, Math.min(MAX, next));
+        if (cx == null) { cx = body.clientWidth / 2; cy = body.clientHeight / 2; }
+        var px = (body.scrollLeft + cx) / scale, py = (body.scrollTop + cy) / scale;
+        scale = next;
+        img.style.width = (scale * 100) + '%';
+        body.scrollLeft = px * scale - cx;
+        body.scrollTop = py * scale - cy;
+    }
+    window.ftlZoom = function (f) { setScale(scale * f); };
+    window.ftlFit = function () { setScale(1); body.scrollTop = 0; body.scrollLeft = 0; };
+    window.ftlOpen = function () {
+        if (!img.getAttribute('src')) img.src = SRC;
+        view.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        scale = 1; img.style.width = '100%'; body.scrollTop = 0; body.scrollLeft = 0;
+        var tip = document.getElementById('ftl-tip'); tip.style.opacity = '1';
+        setTimeout(function () { tip.style.opacity = '0'; }, 2200);
+    };
+    window.ftlClose = function () { view.hidden = true; document.documentElement.style.overflow = ''; };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden) ftlClose(); });
+
+    // 雙指縮放
+    var pinch = null;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    body.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 2) {
+            var r = body.getBoundingClientRect();
+            pinch = { d: dist(e.touches), s: scale,
+                cx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left,
+                cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top };
+        }
+    }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+        if (pinch && e.touches.length === 2) {
+            e.preventDefault();
+            setScale(pinch.s * dist(e.touches) / pinch.d, pinch.cx, pinch.cy);
+        }
+    }, { passive: false });
+    body.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinch = null; });
+
+    // 雙擊：符合寬度 ↔ 2.5 倍（以點擊位置為中心）
+    var lastTap = 0;
+    function toggleAt(x, y) {
+        var r = body.getBoundingClientRect();
+        setScale(scale > 1.05 ? 1 : 2.5, x - r.left, y - r.top);
+    }
+    body.addEventListener('touchend', function (e) {
+        if (e.changedTouches.length !== 1 || e.touches.length) return;
+        var now = Date.now();
+        if (now - lastTap < 300) { e.preventDefault(); var t = e.changedTouches[0]; toggleAt(t.clientX, t.clientY); lastTap = 0; }
+        else lastTap = now;
+    });
+    body.addEventListener('dblclick', function (e) { toggleAt(e.clientX, e.clientY); });
+    // 桌機：Ctrl / ⌘ + 滾輪縮放
+    body.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        var r = body.getBoundingClientRect();
+        setScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+})();
 </script>
 </body>
 </html>

@@ -16,6 +16,7 @@ const LOCAL_FILES = [
   './logbook.tailwind.css',
   './logbook-ofp-ocr.js',
   './FDP.html',
+  './images/fom-475-ftl.webp',
   './FIDS.html',
   './wx-decode.html',
   './gate.html',
