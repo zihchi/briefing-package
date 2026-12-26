@@ -96,13 +96,6 @@
     .w4-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
     .w4-label button { margin: 0; padding: 2px 12px; font-size: 0.85rem; line-height: 1.4; background: none; border: 2px solid var(--brand); color: var(--brand); border-radius: 8px; font-weight: bold; cursor: pointer; }
     .windy-4grid iframe { width: 100%; height: 360px; border: none; border-radius: 8px; box-shadow: var(--shadow-card); background: #f1f5f9; }
-    /* 晴空亂流：整列寬度，標題列可切換高度 */
-    .w4-wide { grid-column: 1 / -1; }
-    .cat-card { border: 1px solid var(--border); border-radius: 8px; background: #faf6f1; padding: 12px; }
-    .cat-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .cat-links a { display: block; text-align: center; padding: 10px 4px; border: 2px solid var(--brand); border-radius: 8px; color: var(--brand); font-weight: 800; font-family: ui-monospace, Menlo, monospace; text-decoration: none; background: #fff; }
-    .cat-links a:active { background: var(--brand); color: #fff; }
-    .cat-note { font-size: 12px; color: var(--text-muted); margin: 8px 2px 0; line-height: 1.5; }
 
     /* 天氣2格圖排列 */
     .img-grid-2col { display: flex; flex-wrap: wrap; gap: 1em; justify-content: center; }
@@ -1028,7 +1021,7 @@
     </div>
   </div>
 
-  <!-- Windy 四宮格：即時雷達 / 衛星 / 地面風 / FL390 風（緊湊 2×2）＋ 晴空亂流（整列）-->
+  <!-- Windy 四宮格：即時雷達 / 衛星 / 地面風 / FL390 風（緊湊 2×2，減少留白）-->
   <div class="section">
     <h2 style="margin-bottom:12px;">🌬️ Windy 氣象圖</h2>
     <div class="windy-4grid">
@@ -1047,18 +1040,6 @@
       <div class="w4-cell">
         <div class="w4-label"><span>🌬️ 高空風 (FL390)</span><button onclick="refreshIframe('windyWindFL390')">↻</button></div>
         <iframe id="windyWindFL390" src="https://embed.windy.com/embed2.html?lat=23.5&lon=120.9&zoom=3&level=200h&overlay=wind"></iframe>
-      </div>
-      <!-- 晴空亂流 CAT：Windy 嵌入版不支援 CAT 圖層（會退回成風速圖），改為直接開 Windy 完整版 -->
-      <div class="w4-cell w4-wide">
-        <div class="w4-label"><span>🌀 晴空亂流 CAT</span></div>
-        <div class="cat-card">
-          <div class="cat-links">
-            <a href="https://www.windy.com/?cat,300h,23.500,120.900,4" target="_blank" rel="noopener">FL300 ↗</a>
-            <a href="https://www.windy.com/?cat,250h,23.500,120.900,4" target="_blank" rel="noopener">FL340 ↗</a>
-            <a href="https://www.windy.com/?cat,200h,23.500,120.900,4" target="_blank" rel="noopener">FL390 ↗</a>
-          </div>
-          <p class="cat-note">在 Windy 開啟晴空亂流圖層（模式預報，可拉時間軸看未來時段）。僅供參考，請以 SIGWX / 公司資料為準。</p>
-        </div>
       </div>
     </div>
   </div>
