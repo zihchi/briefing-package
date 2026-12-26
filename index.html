@@ -98,16 +98,11 @@
     .windy-4grid iframe { width: 100%; height: 360px; border: none; border-radius: 8px; box-shadow: var(--shadow-card); background: #f1f5f9; }
     /* 晴空亂流：整列寬度，標題列可切換高度 */
     .w4-wide { grid-column: 1 / -1; }
-    .w4-wide .w4-label { flex-wrap: wrap; row-gap: 6px; }
-    .w4-wide .w4-label > span:first-child { white-space: nowrap; }
-    @media (min-width: 768px) { .windy-4grid .w4-wide iframe { height: 420px; } }
-    .w4-label .w4-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-    .cat-lv { display: inline-flex; border: 2px solid var(--brand); border-radius: 8px; overflow: hidden; }
-    .w4-label .cat-lv button { border: 0; border-radius: 0; padding: 2px 9px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
-    .w4-label .cat-lv button + button { border-left: 1px solid var(--brand); }
-    .w4-label .cat-lv button.on { background: var(--brand); color: #fff; }
-    .w4-label a.w4-ext { padding: 2px 10px; font-size: 0.85rem; line-height: 1.4; border: 2px solid var(--brand); color: var(--brand); border-radius: 8px; font-weight: bold; text-decoration: none; white-space: nowrap; }
-    .cat-note { font-size: 12px; color: var(--text-muted); margin: 6px 2px 0; line-height: 1.5; }
+    .cat-card { border: 1px solid var(--border); border-radius: 8px; background: #faf6f1; padding: 12px; }
+    .cat-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .cat-links a { display: block; text-align: center; padding: 10px 4px; border: 2px solid var(--brand); border-radius: 8px; color: var(--brand); font-weight: 800; font-family: ui-monospace, Menlo, monospace; text-decoration: none; background: #fff; }
+    .cat-links a:active { background: var(--brand); color: #fff; }
+    .cat-note { font-size: 12px; color: var(--text-muted); margin: 8px 2px 0; line-height: 1.5; }
 
     /* 天氣2格圖排列 */
     .img-grid-2col { display: flex; flex-wrap: wrap; gap: 1em; justify-content: center; }
@@ -1053,38 +1048,19 @@
         <div class="w4-label"><span>🌬️ 高空風 (FL390)</span><button onclick="refreshIframe('windyWindFL390')">↻</button></div>
         <iframe id="windyWindFL390" src="https://embed.windy.com/embed2.html?lat=23.5&lon=120.9&zoom=3&level=200h&overlay=wind"></iframe>
       </div>
-      <!-- 晴空亂流 CAT：整列寬度，可切 FL300 / FL340 / FL390 -->
+      <!-- 晴空亂流 CAT：Windy 嵌入版不支援 CAT 圖層（會退回成風速圖），改為直接開 Windy 完整版 -->
       <div class="w4-cell w4-wide">
-        <div class="w4-label">
-          <span>🌀 晴空亂流 CAT</span>
-          <span class="w4-tools">
-            <span class="cat-lv" role="group" aria-label="高度">
-              <button type="button" data-lv="300h">FL300</button><button type="button" data-lv="250h">FL340</button><button type="button" data-lv="200h" class="on">FL390</button>
-            </span>
-            <button onclick="refreshIframe('windyCAT')" aria-label="重新整理">↻</button>
-            <a class="w4-ext" id="windyCAText" href="https://www.windy.com/?cat,200h,23.500,120.900,4" target="_blank" rel="noopener">Windy ↗</a>
-          </span>
+        <div class="w4-label"><span>🌀 晴空亂流 CAT</span></div>
+        <div class="cat-card">
+          <div class="cat-links">
+            <a href="https://www.windy.com/?cat,300h,23.500,120.900,4" target="_blank" rel="noopener">FL300 ↗</a>
+            <a href="https://www.windy.com/?cat,250h,23.500,120.900,4" target="_blank" rel="noopener">FL340 ↗</a>
+            <a href="https://www.windy.com/?cat,200h,23.500,120.900,4" target="_blank" rel="noopener">FL390 ↗</a>
+          </div>
+          <p class="cat-note">在 Windy 開啟晴空亂流圖層（模式預報，可拉時間軸看未來時段）。僅供參考，請以 SIGWX / 公司資料為準。</p>
         </div>
-        <iframe id="windyCAT" loading="lazy" src="https://embed.windy.com/embed2.html?lat=23.5&lon=120.9&zoom=3&level=200h&overlay=cat"></iframe>
-        <p class="cat-note">Windy 模式預報的晴空亂流指數，顏色越暖代表越強；下方時間軸可看未來時段。僅供參考，請以 SIGWX / 公司資料為準。</p>
       </div>
     </div>
-    <script>
-      // 晴空亂流：切換高度（300h≈FL300、250h≈FL340、200h≈FL390），記住上次選擇
-      (function () {
-        var f = document.getElementById('windyCAT'), ext = document.getElementById('windyCAText');
-        var btns = document.querySelectorAll('.cat-lv button');
-        function set(lv, save) {
-          btns.forEach(function (b) { b.classList.toggle('on', b.dataset.lv === lv); });
-          f.src = 'https://embed.windy.com/embed2.html?lat=23.5&lon=120.9&zoom=3&level=' + lv + '&overlay=cat';
-          ext.href = 'https://www.windy.com/?cat,' + lv + ',23.500,120.900,4';
-          if (save) { try { localStorage.setItem('windyCatLevel', lv); } catch (e) {} }
-        }
-        btns.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.lv, true); }); });
-        var saved = null; try { saved = localStorage.getItem('windyCatLevel'); } catch (e) {}
-        if (saved && saved !== '200h' && document.querySelector('.cat-lv button[data-lv="' + saved + '"]')) set(saved, false);
-      })();
-    </script>
   </div>
 
   <!-- NCDR 各國颱風路徑（全寬，位於 Windy 之下、雷達之上）
