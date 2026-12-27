@@ -1,7 +1,7 @@
 // ==========================================
 // 📦 簡報箱 Service Worker - 離線強化版
 // ==========================================
-const CACHE_NAME = 'briefing-v165';
+const CACHE_NAME = 'briefing-v166';
 
 // ⬛ 本機靜態檔案：安裝時強制全部寫入快取
 const LOCAL_FILES = [
@@ -252,7 +252,27 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 軌道 2：靜態資源（JS、CSS、圖片、工具 HTML）→ 快取優先，背景更新
+  // 軌道 1.5：本站的 JS / CSS / JSON → 網路優先（no-cache：沒變只回 304，很快），2 秒沒回應才用快取
+  //   以前是「快取優先、背景更新」且忽略 ?v= 版本號 → 改版後第一次打開仍跑舊程式，要再開一次才生效
+  if (url.origin === self.location.origin && /\.(js|css|json)$/i.test(url.pathname) && !url.pathname.endsWith('/service-worker.js')) {
+    const netReq = fetch(event.request, { cache: 'no-cache' });
+    event.respondWith(
+      Promise.race([netReq, new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), NETWORK_TIMEOUT))])
+        .then(res => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
+            return res;
+          }
+          throw new Error('bad status');
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true })
+          .then(cached => cached || netReq.catch(() => new Response('', { status: 408, statusText: 'Offline - No Cache' }))))
+    );
+    return;
+  }
+
+  // 軌道 2：靜態資源（圖片、工具 HTML 等）→ 快取優先，背景更新
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(cached => {
       if (cached) {

@@ -1494,7 +1494,7 @@ const fleets = {
 };
 
 const weatherCache = {};
-let currentFleet = "A330";
+let currentFleet = null; // 開頁不抓天氣：點機隊按鈕才載入
 let fleetMarkersLayer;
 
 // 🗺️ 地圖預設一律以台灣為中心（不再使用瀏覽器定位）
@@ -1572,8 +1572,8 @@ const setSyncStatus = (state, fleetName) => {
         el.classList.add('status-error');
         el.title = '載入失敗，點一下重試';
     } else if (state === 'idle') {
-        el.innerHTML = '⏸️ 初始化中…';
-        el.title = '';
+        el.innerHTML = '👆 選擇機隊載入';
+        el.title = '點下方 A330 / A321 / A350 / Domestic 載入該機隊天氣';
     }
 };
 
@@ -1593,28 +1593,28 @@ const syncFleetWeather = async (fleetName, forceRefresh = false, _retried = fals
 
     try {
         if (missingIcaos.length > 0) {
-            const chunkSize = 50; // 分批請求防 URL 過長
-            for (let i = 0; i < missingIcaos.length; i += chunkSize) {
-                const chunk = missingIcaos.slice(i, i + chunkSize).join(',');
-                const [metars, tafs] = await Promise.all([
-                    fetchBulkWeatherFast(chunk, 'metar'),
-                    fetchBulkWeatherFast(chunk, 'taf')
-                ]);
+            const chunkSize = 50; // 分批請求防 URL 過長；各批同時送出，不再一批等一批
+            const chunks = [];
+            for (let i = 0; i < missingIcaos.length; i += chunkSize) chunks.push(missingIcaos.slice(i, i + chunkSize));
+            const results = await Promise.all(chunks.map(list => Promise.all([
+                fetchBulkWeatherFast(list.join(','), 'metar'),
+                fetchBulkWeatherFast(list.join(','), 'taf')
+            ])));
 
-                // 初始化快取物件
-                missingIcaos.slice(i, i + chunkSize).forEach(icao => {
-                    if(!weatherCache[icao]) weatherCache[icao] = { metar: "", taf: "" };
-                });
-
+            missingIcaos.forEach(icao => {
+                if(!weatherCache[icao]) weatherCache[icao] = { metar: "", taf: "" };
+            });
+            results.forEach(([metars, tafs]) => {
                 metars.forEach(m => {
                     if(m.icaoId && weatherCache[m.icaoId]) weatherCache[m.icaoId].metar = m.rawOb || m.raw;
                 });
                 tafs.forEach(t => {
                     if(t.icaoId && weatherCache[t.icaoId]) weatherCache[t.icaoId].taf = t.rawTAF || t.raw;
                 });
-            }
+            });
         }
 
+        if (fleetName !== currentFleet) return; // 載入期間已切到別的機隊：不要蓋掉畫面
         setSyncStatus('loaded', fleetName);
         renderFleetMarkers(fleetName);
 
@@ -1692,6 +1692,7 @@ function wxLayoutLabels() {
 }
 
 function renderFleetMarkers(fleetName, keepView = false) {
+    if (!fleetName) return; // 尚未選機隊（開頁不自動載入）
     if (fleetMarkersLayer) fleetMarkersLayer.clearLayers();
     const airports = fleets[fleetName] || [];
     airports.forEach(airport => {
@@ -1841,6 +1842,7 @@ function initAviationMap() {
     if (statusBtn) {
         statusBtn.addEventListener('click', () => {
             if (statusBtn.disabled) return; // 同步中時 setSyncStatus 已 disable
+            if (!currentFleet) { document.getElementById('fleet-selector')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
             syncFleetWeather(currentFleet, true);
         });
     }
@@ -1963,8 +1965,8 @@ function initAviationMap() {
         });
     }
 
-    // 啟動預設機隊同步 (預設為 A330)
-    syncFleetWeather(currentFleet, false);
+    // 開頁不自動抓全機隊天氣（避免一進來就 lag）：等使用者點機隊按鈕
+    setSyncStatus('idle');
 }
 
 // ==========================================

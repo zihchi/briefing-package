@@ -931,13 +931,13 @@
               🌍 NOAA AWC METAR/TAF & D-ATIS
           </h2>
           <button id="sync-status" title="點一下重新整理目前機隊氣象" style="background-color: #34495e; color: white; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; border: none; cursor: pointer; transition: background-color 0.3s ease, opacity 0.2s; margin: 0;">
-              ⏸️ 系統初始化中...
+              👆 選擇機隊載入
           </button>
       </div>
 
       <div id="fleet-selector" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin: 0;">
           <span style="font-size: 12px; font-weight: bold; color: #64748b; display: flex; align-items: center;"></span>
-          <button class="fleet-btn active" data-fleet="A330">A330</button>
+          <button class="fleet-btn inactive" data-fleet="A330">A330</button>
           <button class="fleet-btn inactive" data-fleet="A321">A321</button>
           <button class="fleet-btn inactive" data-fleet="A350">A350</button>
           <button class="fleet-btn inactive" data-fleet="Domestic">Domestic</button>
@@ -1014,7 +1014,7 @@
       <div class="wx-overview-scroll">
         <table>
           <thead><tr><th>機場</th><th>現在</th><th>未來 12h TAF 最差</th><th>警戒</th><th>METAR</th></tr></thead>
-          <tbody id="wx-overview-body"><tr><td colspan="5" class="muted">載入中…</td></tr></tbody>
+          <tbody id="wx-overview-body"><tr><td colspan="5" class="muted">👆 點上方機隊按鈕（A330 / A321 / A350 / Domestic）載入天氣</td></tr></tbody>
         </table>
       </div>
       <button type="button" id="wx-overview-more" class="wx-overview-more" hidden></button>
@@ -1277,7 +1277,7 @@
   </script>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=2.7"></script>
+<script src="app.js?v=2.8"></script>
 <script>
   // 航班速查（TDX 定期時刻表，經 Apps Script 代理）
   (function(){
