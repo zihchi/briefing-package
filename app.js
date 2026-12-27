@@ -575,11 +575,13 @@ function getCategoryBadge(typeStr) {
     let bgColor = '#94a3b8'; // 預設灰色
     let displayCat = '';
 
-    // 優先順序: S > R > A > P/RF
-    if (typeStr.includes('S')) { bgColor = '#f97316'; displayCat = 'S (Special)'; } // 橘色
-    else if (typeStr.includes('R')) { bgColor = '#22c55e'; displayCat = 'R (Regular)'; } // 綠色
-    else if (typeStr.includes('A')) { bgColor = '#3b82f6'; displayCat = 'A (Alternate)'; } // 藍色
-    else if (typeStr.includes('P') || typeStr.includes('RF')) { bgColor = '#64748b'; displayCat = typeStr.includes('P') ? 'P (Provisional)' : 'RF (Refueling)'; } // 灰色
+    // 優先順序: S > R > A > P > RF（以獨立代碼比對，避免 RF 被當成 R）
+    const tk = new Set(String(typeStr).match(/\b(RF|R|A|P|S)\b/g) || []);
+    if (tk.has('S')) { bgColor = '#f97316'; displayCat = 'S (Special)'; } // 橘色
+    else if (tk.has('R')) { bgColor = '#22c55e'; displayCat = 'R (Regular)'; } // 綠色
+    else if (tk.has('A')) { bgColor = '#3b82f6'; displayCat = 'A (Alternate)'; } // 藍色
+    else if (tk.has('P')) { bgColor = '#64748b'; displayCat = 'P (Provisional)'; } // 灰色
+    else if (tk.has('RF')) { bgColor = '#64748b'; displayCat = 'RF (Refueling)'; } // 灰色
 
     if(!displayCat) return '';
 
@@ -1273,7 +1275,7 @@ window.fetchHistoryMetarPopup = async function(icao) {
 // 🗺️ 核心機場座標與機隊資料庫
 // ==========================================
 const coordsDB = {
-    "RCTP": [25.0777, 121.2328], "RCSS": [26.5283, 122.0750], "RCKH": [22.5771, 120.3500], "RCMQ": [24.2646, 120.6200], "RCNN": [22.9503, 120.2061], "RCFN": [22.7564, 121.1033],
+    "RCTP": [25.0777, 121.2328], "RCSS": [25.0694, 121.5525], "RCKH": [22.5771, 120.3500], "RCMQ": [24.2646, 120.6200], "RCNN": [22.9503, 120.2061], "RCFN": [22.7564, 121.1033],
     "RCBS": [24.4283, 118.3592], "RCQC": [23.5681, 119.6300], "RCYU": [24.0276, 121.6174], "RCFG": [26.1580, 119.9576], "RCMT": [26.2238, 120.0022], "RCKU": [23.4619, 120.3956], "RCLM": [20.7042, 116.7183],
     "RJAA": [35.7647, 140.3863], "RJBB": [34.4273, 135.2440], "RJCC": [42.7752, 141.6923], "RJCH": [41.7700, 140.8220], "RJFF": [33.5859, 130.4507], "RJFK": [31.8034, 130.7194],
     "RJFT": [32.8372, 130.8553], "RJGG": [34.8583, 136.8053], "RJSS": [38.1397, 140.9169], "RJTT": [35.5523, 139.7797], "RJOT": [34.2144, 134.0156], "RJBE": [34.6328, 135.2239],
@@ -1293,245 +1295,160 @@ const coordsDB = {
     "LTAC": [40.1281, 32.9951], "LTFM": [41.2622, 28.7278], "OIIE": [35.4161, 51.1522], "OMAA": [24.4441, 54.6511], "OMDB": [25.2528, 55.3644],
     "OOMS": [23.5933, 58.2844], "OPKC": [24.9065, 67.1608], "OPLA": [31.5216, 74.4036], "OTBD": [25.2611, 51.5651], "UBBB": [40.4675, 50.0467],
     "UGTB": [41.6692, 44.9547], "VAAH": [23.0772, 72.6347], "VABB": [19.0887, 72.8679], "VDTI": [11.3703, 104.8446], "VECC": [22.6547, 88.4467],
-    "VIDP": [28.5562, 77.1000], "VOMM": [12.9941, 80.1709], "VYYY": [16.9073, 96.1332]
+    "VIDP": [28.5562, 77.1000], "VOMM": [12.9941, 80.1709], "VYYY": [16.9073, 96.1332],
+    // R82 新增機場座標（OpenFlights）
+    "AYPY": [-9.4434, 147.22], "EFHK": [60.3172, 24.9633], "ESSA": [59.6519, 17.9186], "NZAA": [-37.0081, 174.792], "NZCH": [-43.4894, 172.532], "UEEE": [62.0933, 129.771],
+    "UHHH": [48.528, 135.188], "UIAA": [52.0263, 113.306], "UIBB": [56.3706, 101.698], "UNNT": [55.0126, 82.6507], "USNN": [60.9493, 76.4836], "USPP": [57.9145, 56.0212],
+    "WAAA": [-5.0616, 119.554], "WABB": [-1.19, 136.108], "WBKK": [5.9372, 116.051], "WBSB": [4.9442, 114.928], "YBBN": [-27.3842, 153.117], "YBCS": [-16.8858, 145.755],
+    "YMML": [-37.6733, 144.843], "YPDN": [-12.4147, 130.877], "YSCB": [-35.3069, 149.195], "YSSY": [-33.9461, 151.177]
 };
 
-const rawA321 = `
-PGSN / Saipan Intl. / Saipan, Northern Mariana / A
-PGUM / Guam Intl. / Agana, Guam, USA / R
-PTRO / Roman Tmetuchl Intl. / Koror, Palau / A
-RCKH / Kaohsiung Intl. / Kaohsiung, Taiwan / P, S
-RCMQ / Taichung Intl. / Taichung, Taiwan / R
-RCNN / Tainan Airport / Tainan, Taiwan / P
-RCSS / Songshan Intl. / Taipei, Taiwan / A, S
-RCTP / Taiwan Taoyuan Intl. / Taoyuan, Taiwan / R
-RJAA / New Tokyo (Narita) Intl. / Tokyo, Japan / R
-RJBB / Kansai Intl. / Osaka, Japan / R
-RJBE / Kobe Airport / Kobe, Japan / R
-RJCC / New Chitose Airport / Sapporo, Japan / R
-RJCH / Hakodate Airport / Hakodate, Japan / R
-RJFF / Fukuoka Intl. / Fukuoka, Japan / R, S
-RJFK / Kagoshima Airport / Kagoshima, Japan / A
-RJFT / Kumamoto Airport / Kumamoto, Japan / R
-RJFU / Nagasaki Airport / Nagasaki, Japan / A
-RJGG / Chubu Centrair Intl. / Nagoya, Japan / R
-RJNK / Komatsu Intl. / Komatsu, Japan / A
-RJOS / Tokushima Awaodori Airport / Tokushima, Japan / P
-RJOT / Takamatsu Airport / Takamatsu, Japan / R
-RJSN / Niigata Intl. / Niigata, Japan / A
-RJSS / Sendai Intl. / Sendai, Japan / R
-RJTT / Tokyo (Haneda) Intl. / Tokyo, Japan / A
-RKPC / Jeju Intl. / Jeju, South Korea / A
-RKPK / Gimhae Intl. / Busan, South Korea / R, S
-RKSI / Incheon Intl. / Seoul, South Korea / A
-RKSS / Gimpo Intl. / Seoul, South Korea / A
-RKTN / Daegu Intl. / Daegu, South Korea / A
-ROAH / Naha Airport / Naha, Japan / R
-ROIG / Ishigaki Airport / Ishigaki, Japan / P
-RORS / Shimojishima Airport / Miyakojima, Japan / R
-RPLC / Clark Intl. / Angel City, Philippines / R
-RPLL / Ninoy Aquino Intl / Manila, Philippines / R
-RPMD / Francisco Bangoy Intl. / Davao, Philippines / A
-RPVM / Mactan Cebu Intl. / Lapu Lapu, Philippines / R
-VHHH / Hong Kong Intl. / Hong Kong, China / R, S
-VMMC / Macao Intl. / Macao, China / R
-VTBD / Don Mueang Intl. / Bangkok, Thailand / A
-VTBS / Suvarnabhumi Intl. / Bangkok, Thailand / R
-VTBU / U-Tapao Rayong Pattaya Intl. / Rayong, Thailand / A
-VTCC / Chiang Mai Intl. / Chiang Mai, Thailand / R
-VTSP / Phuket Intl. / Phuket, Thailand / A
-VVCR / Cam Ranh Intl. / Khanh Hoa, Vietnam / A
-VVDN / Danang Intl. / Danang, Vietnam / R
-VVNB / Noi bai Intl. / Hanoi, Vietnam / R
-VVPQ / Phu Quoc Intl. / Kiên Giang, Vietnam / R
-VVTS / Tan Son Nhat Intl. / Ho Chi Minh, Vietnam / R
-WADD / Bali Intl. / Denpasar, Indonesia / A
-WARR / Juanda Intl. / Surabaya, Indonesia / A
-WBGG / Kuching Intl. / Kuching, Malaysia / A
-WIII / Soekarno Hatta Intl. / Jakarta, Indonesia / R
-WICA / Kertajati Intl. / Majalengka, Indonesia / A
-WMKP / Penang Intl. / Penang, Malaysia / R
-WMKK / Kuala Lumpur Intl. / Kuala Lumpur, Malaysia / R
-WSSS / Singapore Changi. / Singapore / R`;
+// 機隊機場＝CAA 營運規範 OpSpecs Part C 6.4「Authorized Airport List」
+// （Amendment 082，生效 DEC 18 2026）。R82 起改為單一總表，每列依序為：
+//   ICAO / NAME / LOCATION / A321-252NX / A330-941 / A350-941 / A350-1041
+// 類別：R=Regular 定期、A=Alternate 備用、P=Provisional 臨時、RF=Refueling 加油、S=Special 特殊；「-」＝該型未核准
+// A350 機隊＝A350-941 與 A350-1041 的聯集；兩型類別不同時分別標示（例：941 R, S · 1041 A, S）
+const rawOpsC64 = `
+AYPY / Jacksons Intl. / Port Moresby, Papua New Guinea / - / A / - / -
+CYVR / Vancouver Intl. / Vancouver, Canada / - / - / A / -
+EDDB / Berlin Brandenburg Airport / Brandenburg, Germany / - / - / A / A
+EDDM / Munich Airport / Bavaria, Germany / - / - / A / A
+EFHK / Helsinki-Vantaa Intl. / Vantaa, Finland / - / - / A / A
+EPWA / Warsaw Chopin Airport / Warsaw, Poland / - / - / A / A
+ESSA / Stockholm Arlanda Airport / Stockholm, Sweden / - / - / A / A
+KLAS / Harry Reid Intl. / Las Vegas, NV, USA / - / - / A / A
+KLAX / Los Angeles Intl. / Los Angeles, CA, USA / - / - / R / R
+KOAK / Oakland Intl. / Oakland, CA, USA / - / - / A / A
+KONT / Ontario Intl. / Ontario, CA, USA / - / - / R, S / A, S
+KPDX / Portland Intl. / Portland, OR, USA / - / - / A, RF / -
+KPHX / Phoenix Sky Harbor Intl. / Phoenix, AZ, USA / - / - / R / R
+KSEA / Seattle Intl. / SeaTac, WA, USA / - / - / R / A
+KSFO / San Francisco Intl. / San Francisco, CA, USA / - / - / R, S / R, S
+KSMF / Sacramento Intl. / Sacramento, CA, USA / - / - / A / A
+KTUS / Tucson Intl. / Tucson, AZ, USA / - / - / A / A
+LKPR / Prague Intl. / Prague, Czech Republic / - / - / R / R
+LOWL / Linz Airport / Hörsching, Austria / - / - / A / -
+LOWW / Vienna Intl. / Schwechat, Austria / - / - / A / A
+LTAC / Esenboğa Airport / Ankara, Turkey / - / - / A / A
+LTFM / Istanbul Airport / Istanbul, Turkey / - / - / A / A
+NZAA / Auckland Airport / Auckland, New Zealand / - / R / - / -
+NZCH / Christchurch Intl. / Christchurch, New Zealand / - / A / - / -
+OIIE / Imam Khomeini Intl. / Tehran, Iran / - / - / A / A
+OMAA / Zayed Intl. / Abu Dhabi, UAE / - / - / A / A
+OMDB / Dubai Intl. / Dubai, UAE / - / - / A / A
+OOMS / Muscat Intl. / Muscat, Oman / - / - / A / A
+OPKC / Jinnah Intl. / Karachi, Pakistan / - / - / A / A
+OPLA / Allama Iqbal Intl. / Lahore, Pakistan / - / - / A / A
+OTBD / Doha Intl. / Doha, Qatar / - / - / A / A
+PACD / Cold Bay Airport / Cold Bay, AK, USA / - / - / A / A
+PAFA / Fairbanks Intl. / Fairbanks, AK, USA / - / - / A / A
+PAKN / King Salmon Airport / King Salmon, AK, USA / - / - / A / A
+PANC / Ted Stevens Anchorage Intl. / Anchorage, AK, USA / - / - / A / A
+PASY / Eareckson Air Station / Shemya, AK, USA / - / - / A / A
+PGSN / Saipan Intl. / Saipan, Northern Mariana / A / A / A / A
+PGUM / Guam Intl. / Agana, Guam, USA / R / A / A / A
+PHNL / Inouye Intl. / Honolulu, HI, USA / - / - / A / A
+PMDY / Henderson Field / Midway Island / - / - / A / A
+PTRO / Roman Tmetuchl Intl. / Koror, Palau / A / - / - / -
+PWAK / Wake Island Airfield / Wake Island / - / - / A / -
+RCKH / Kaohsiung Intl. / Kaohsiung, Taiwan / R, S / A, S / A, S / A, S
+RCMQ / Taichung Intl. / Taichung, Taiwan / R / - / - / -
+RCNN / Tainan Airport / Tainan, Taiwan / P / - / - / -
+RCSS / Songshan Intl. / Taipei, Taiwan / A, S / A, S / A, S / -
+RCTP / Taiwan Taoyuan Intl. / Taoyuan, Taiwan / R / R / R / R
+RJAA / New Tokyo (Narita) Intl. / Tokyo, Japan / R / R / R / R
+RJBB / Kansai Intl. / Osaka, Japan / R / R / R / R
+RJBE / Kobe Airport / Kobe, Japan / R / - / - / -
+RJCC / New Chitose Airport / Sapporo, Japan / R / R / R / R
+RJCH / Hakodate Airport / Hakodate, Japan / R / R / A / -
+RJFF / Fukuoka Intl. / Fukuoka, Japan / R, S / R, S / R, S / A, S
+RJFK / Kagoshima Airport / Kagoshima, Japan / A / A / - / -
+RJFT / Kumamoto Airport / Kumamoto, Japan / R / R / - / -
+RJFU / Nagasaki Airport / Nagasaki, Japan / A / - / - / -
+RJGG / Chubu Centrair Intl. / Nagoya, Japan / R / R / R / A
+RJNK / Komatsu Intl. / Komatsu, Japan / A / - / - / -
+RJOS / Tokushima Awaodori Airport / Tokushima, Japan / P / - / - / -
+RJOT / Takamatsu Airport / Takamatsu, Japan / R / A / - / -
+RJSN / Niigata Intl. / Niigata, Japan / A / - / - / -
+RJSS / Sendai Intl. / Sendai, Japan / R / R / A / A
+RJTT / Tokyo (Haneda) Intl. / Tokyo, Japan / A / A / A / A
+RKPC / Jeju Intl. / Jeju, South Korea / R / A / A / -
+RKPK / Gimhae Intl. / Busan, South Korea / R, S / R, S / A, S / -
+RKSI / Incheon Intl. / Seoul, South Korea / A / A / A / -
+RKSS / Gimpo Intl. / Seoul, South Korea / A / A / - / -
+RKTN / Daegu Intl. / Daegu, South Korea / A / - / - / -
+ROAH / Naha Airport / Naha, Japan / R / R / R / A
+ROIG / Ishigaki Airport / Ishigaki, Japan / P / - / - / -
+RORS / Shimojishima Airport / Miyakojima, Japan / R / - / - / -
+RPLC / Clark Intl. / Angel City, Philippines / R / R / R / A
+RPLL / Ninoy Aquino Intl. / Manila, Philippines / R / R / R / A
+RPMD / Francisco Bangoy Intl. / Davao, Philippines / A / A / - / -
+RPVM / Mactan Cebu Intl. / Lapu Lapu, Philippines / R / A / A / -
+UBBB / Heydar Aliyev Intl. / Baku, Azerbaijan / - / - / A / A
+UEEE / Platon Oyunsky Yakutsk Intl. / Yakutsk, Russia / - / - / A / A
+UGTB / Shota Rustaveli Tbilisi Intl. / Tbilisi, Georgia / - / - / A / A
+UHHH / Khabarovsk Novy Intl. / Khabarovsk, Russia / - / - / A / A
+UIAA / Chita Kadala Airport / Chita, Russia / - / - / A, S / A, S
+UIBB / Bratsk Airport / Bratsk, Russia / - / - / A / A
+UNNT / Novosibirsk Tolmachevo Intl. / Novosibirsk, Russia / - / - / A / A
+USNN / Nizhnevartovsk Airport / Nizhnevartovsk, Russia / - / - / A, S / A, S
+USPP / Perm Bolshoye Savino Intl. / Perm, Russia / - / - / A, S / A, S
+VAAH / Sardar Vallabhbhai Patel Intl. / Ahmedabad, India / - / - / A / A
+VABB / Chhatrapati Shivaji Maharaj Intl. / Mumbai, India / - / - / A / A
+VDTI / Techo Intl. / Kandal, Cambodia / - / - / A / A
+VECC / Netaji Subhas Chandra Bose Intl. / Kolkata, India / - / - / A / A
+VIDP / Indira Gandhi Intl. / Delhi, India / - / - / A / A
+VHHH / Hong Kong Intl. / Hong Kong, China / R, S / R, S / R, S / R, S
+VMMC / Macao Intl. / Macao, China / R / R / R / A
+VOMM / Chennai Intl. / Chennai, India / - / - / A / A
+VTBD / Don Mueang Intl. / Bangkok, Thailand / A / A / A / A
+VTBS / Suvarnabhumi Intl. / Bangkok, Thailand / R / R / R / R
+VTBU / U-Tapao Rayong Pattaya Intl. / Rayong, Thailand / A / A / A / A
+VTCC / Chiang Mai Intl. / Chiang Mai, Thailand / R / R / A / A
+VTSP / Phuket Intl. / Phuket, Thailand / A / - / - / -
+VVCR / Cam Ranh Intl. / Khanh Hoa, Vietnam / A / A / A / -
+VVDN / Danang Intl. / Danang, Vietnam / R / R / A / -
+VVNB / Noi Bai Intl. / Hanoi, Vietnam / R / R / R / A
+VVPQ / Phu Quoc Intl. / Kiên Giang, Vietnam / R / R / A / -
+VVTS / Tan Son Nhat Intl. / Ho Chi Minh, Vietnam / R / R / R / A
+VYYY / Yangon Intl. / Yangon, Myanmar / - / - / A / A
+WAAA / Sultan Hasanuddin Intl. / Makassar, Indonesia / A / - / - / -
+WABB / Frans Kaisiepo Intl. / Biak, Indonesia / - / A / - / -
+WADD / Bali Intl. / Denpasar, Indonesia / R / - / - / -
+WARR / Juanda Intl. / Surabaya, Indonesia / A / A / A / -
+WBGG / Kuching Intl. / Kuching, Malaysia / A / A / - / -
+WBKK / Kota Kinabalu Intl. / Kota Kinabalu, Malaysia / A / A / - / -
+WBSB / Brunei Intl. / Bandar Seri Begawan, Brunei / A / A / - / -
+WIII / Soekarno-Hatta Intl. / Jakarta, Indonesia / R / A / A / -
+WICA / Kertajati Intl. / Majalengka, Indonesia / A / - / - / -
+WMKK / Kuala Lumpur Intl. / Kuala Lumpur, Malaysia / R / R / A / -
+WMKP / Penang Intl. / Penang, Malaysia / R / R / A / -
+WSSS / Singapore Changi / Singapore / R / R / R / -
+YBBN / Brisbane Intl. / Brisbane, Australia / - / A / - / -
+YBCS / Cairns Intl. / Cairns, Australia / - / A / - / -
+YMML / Melbourne Intl. / Melbourne, Australia / - / A / - / -
+YPDN / Darwin Intl. / Darwin, Australia / - / A / - / -
+YSCB / Canberra Airport / Canberra, Australia / - / A / - / -
+YSSY / Sydney Intl. / Sydney, Australia / - / R / - / -`;
 
-const rawA330 = `
-RCKH / Kaohsiung Intl. / Kaohsiung, Taiwan / A, S
-RCSS / Songshan Intl. / Taipei, Taiwan / A, S
-RCTP / Taiwan Taoyuan Intl. / Taoyuan, Taiwan / R
-RJAA / New Tokyo (Narita) Intl. / Tokyo, Japan / R
-RJBB / Kansai Intl. / Osaka, Japan / R
-RJCC / New Chitose Airport / Sapporo, Japan / R
-RJCH / Hakodate Airport / Hakodate, Japan / A
-RJFF / Fukuoka Intl. / Fukuoka, Japan / R, S
-RJFK / Kagoshima Airport / Kagoshima, Japan / A
-RJFT / Kumamoto Airport / Kumamoto, Japan / R
-RJGG / Chubu Centrair Intl. / Nagoya, Japan / R
-RJOT / Takamatsu Airport / Takamatsu, Japan / A
-RJSS / Sendai Intl. / Sendai, Japan / R
-RJTT / Tokyo (Haneda) Intl. / Tokyo, Japan / A
-ROAH / Naha Airport / Naha, Japan / R
-RPLC / Clark Intl. / Angel City, Philippines / R
-RPLL / Ninoy Aquino Intl / Manila, Philippines / R
-RPVM / Mactan Cebu Intl. / Lapu Lapu, Philippines / A
-VHHH / Hong Kong Intl. / Hong Kong, China / R, S
-VMMC / Macao Intl. / Macao, China / R
-VTBD / Don Mueang Intl. / Bangkok, Thailand / A
-VTBS / Suvarnabhumi Intl. / Bangkok, Thailand / R
-VTBU / U-Tapao Rayong Pattaya Intl. / Rayong, Thailand / A
-VTCC / Chiang Mai Intl. / Chiang Mai, Thailand / R
-VVCR / Cam Ranh Intl. / Khanh Hoa, Vietnam / A
-VVDN / Danang Intl. / Danang, Vietnam / R
-VVNB / Noi bai Intl. / Hanoi, Vietnam / R
-VVPQ / Phu Quoc Intl. / Kiên Giang, Vietnam / R
-VVTS / Tan Son Nhat Intl. / Ho Chi Minh, Vietnam / R
-WARR / Juanda Intl. / Surabaya, Indonesia / A
-WBGG / Kuching Intl. / Kuching, Malaysia / A
-WIII / Soekarno Hatta Intl. / Jakarta, Indonesia / A
-WMKP / Penang Intl. / Penang, Malaysia / R
-WMKK / Kuala Lumpur Intl. / Kuala Lumpur, Malaysia / R
-WSSS / Singapore Changi. / Singapore / R`;
-
-// A350 機隊＝A350-941 與 A350-1041 兩型別的核准機場聯集
-// （來源：CAA OpSpecs Part C 6.4 核准機場清單，Amendment 075，生效 JUL 31 2026）
-// 前段為 A350-941、後段為 A350-1041；parseFleetData 依 ICAO 自動去重合併
-const rawA350 = `
-CYVR / Vancouver Intl. / Vancouver, Canada / A
-EDDB / Berlin Brandenburg Airport / Brandenburg, Germany / A
-EDDM / Munich Airport / Bavaria, Germany / A
-EPWA / Warsaw Chopin Airport / Warsaw, Poland / A
-KLAS / Harry Reid Intl. / Las Vegas, NV, USA / A
-KLAX / Los Angeles Intl. / Los Angeles, CA, USA / R
-KOAK / Oakland Intl. / Oakland, CA, USA / A
-KONT / Ontario Intl. / Ontario, CA, USA / R, S
-KPDX / Portland Intl. / Portland, OR, USA / A, RF
-KPHX / Phoenix Sky Harbor Intl. / Phoenix, AZ, USA / R
-KSEA / Seattle Intl. / SeaTac, WA, USA / R
-KSFO / San Francisco Intl. / San Francisco, CA, USA / R, S
-KSMF / Sacramento Intl. / Sacramento, CA, USA / A
-KTUS / Tucson Intl. / Tucson, AZ, USA / A
-LKPR / Prague Intl. / Prague, Czech / R
-LOWL / Linz Airport / Hörsching, Austria / A
-LOWW / Vienna Intl. / Schwechat, Austria / A
-LTAC / Esenboğa Airport / Ankara, Turkey / A
-LTFM / Istanbul Airport / Istanbul, Turkey / A
-OIIE / Imam Khomeini Intl. / Tehran, Iran / A
-OMAA / Abu Dhabi Intl. / Abu Dhabi, UAE / A
-OMDB / Dubai Intl. / Dubai, UAE / A
-OOMS / Muscat Intl. / Muscat, Oman / A
-OPKC / Jinnah Intl. / Karachi, Pakistan / A
-OPLA / Allama Iqbal Intl. / Lahore, Pakistan / A
-OTBD / Hamad Intl. / Doha, Qatar / A
-PACD / Cold Bay Airport / Cold Bay, AK, USA / A
-PAFA / Fairbanks Intl. / Fairbanks, AK, USA / A
-PAKN / King Salmon Airport / King Salmon, AK, USA / A
-PANC / Ted Stevens Anchorage Intl. / Anchorage, AK, USA / A
-PASY / Eareckson Air Station / Shemya, AK, USA / A
-PGSN / Saipan Intl. / Saipan, Northern Mariana / A
-PGUM / Guam Intl. / Agana, Guam, USA / A
-PHNL / Inouye Intl. / Honolulu, HI, USA / A
-PMDY / Henderson Field / Midway Island / A
-PWAK / Wake Island Airfield / Wake Island / A
-RCKH / Kaohsiung Intl. / Kaohsiung, Taiwan / A, S
-RCSS / Songshan Intl. / Taipei, Taiwan / A, S
-RCTP / Taiwan Taoyuan Intl. / Taoyuan, Taiwan / R
-RJAA / New Tokyo (Narita) Intl. / Tokyo, Japan / R
-RJBB / Kansai Intl. / Osaka, Japan / R
-RJCC / New Chitose Airport / Sapporo, Japan / R
-RJCH / Hakodate Airport / Hakodate, Japan / A
-RJFF / Fukuoka Intl. / Fukuoka, Japan / R, S
-RJGG / Chubu Centrair Intl. / Nagoya, Japan / R
-RJSS / Sendai Intl. / Sendai, Japan / A
-RJTT / Tokyo (Haneda) Intl. / Tokyo, Japan / A
-RKPC / Jeju Intl. / Jeju, South Korea / A
-RKPK / Gimhae Intl. / Busan, South Korea / A, S
-RKSI / Incheon Intl. / Seoul, South Korea / A
-ROAH / Naha Airport / Naha, Japan / R
-RPLC / Clark Intl. / Angel City, Philippines / A
-RPLL / Ninoy Aquino Intl / Manila, Philippines / R
-RPVM / Mactan Cebu Intl. / Lapu Lapu, Philippines / A
-UBBB / Heydar Aliyev Intl. / Baku, Azerbaijan / A
-UGTB / Shota Rustaveli Tbilisi Intl. / Tbilisi, Georgia / A
-VAAH / Sardar Vallabhbhai Patel Intl. / Ahmedabad, India / A
-VABB / Chhatrapati Shivaji Maharaj Intl. / Mumbai, India / A
-VDTI / Techo Intl. / Kandal, Cambodia / A
-VECC / Netaji Subhas Chandra Bose Intl. / Kolkata, India / A
-VIDP / Indira Gandhi Intl. / Delhi, India / A
-VHHH / Hong Kong Intl. / Hong Kong, China / R, S
-VMMC / Macao Intl. / Macao, China / R
-VOMM / Chennai Intl. / Chennai, India / A
-VTBD / Don Mueang Intl. / Bangkok, Thailand / A
-VTBS / Suvarnabhumi Intl. / Bangkok, Thailand / R
-VTBU / U-Tapao Rayong Pattaya Intl. / Rayong, Thailand / A
-VTCC / Chiang Mai Intl. / Chiang Mai, Thailand / A
-VVCR / Cam Ranh Intl. / Khanh Hoa, Vietnam / A
-VVDN / Danang Intl. / Danang, Vietnam / A
-VVNB / Noi bai Intl. / Hanoi, Vietnam / R
-VVPQ / Phu Quoc Intl. / Kiên Giang, Vietnam / A
-VVTS / Tan Son Nhat Intl. / Ho Chi Minh, Vietnam / R
-VYYY / Yangon Intl. / Yangon, Myanmar / A
-WARR / Juanda Intl. / Surabaya, Indonesia / A
-WIII / Soekarno Hatta Intl. / Jakarta, Indonesia / A
-WMKP / Penang Intl. / Penang, Malaysia / A
-WMKK / Kuala Lumpur Intl. / Kuala Lumpur, Malaysia / A
-WSSS / Singapore Changi. / Singapore / R
-EDDB / Berlin Brandenburg Airport / Brandenburg, Germany / A
-EDDM / Munich Airport / Bavaria, Germany / A
-EPWA / Warsaw Chopin Airport / Warsaw, Poland / A
-KLAS / Harry Reid Intl. / Las Vegas, NV, USA / A
-KLAX / Los Angeles Intl. / Los Angeles, CA, USA / A
-KONT / Ontario Intl. / Ontario, CA, USA / A, S
-KPHX / Phoenix Sky Harbor Intl. / Phoenix, AZ, USA / R
-KSEA / Seattle Intl. / SeaTac, WA, USA / A
-KTUS / Tucson Intl. / Tucson, AZ, USA / A
-LKPR / Prague Intl. / Prague, Czech / R
-LOWW / Vienna Intl. / Schwechat, Austria / A
-LTAC / Esenboğa Airport / Ankara, Turkey / A
-LTFM / Istanbul Airport / Istanbul, Turkey / A
-OIIE / Imam Khomeini Intl. / Tehran, Iran / A
-OMAA / Abu Dhabi Intl. / Abu Dhabi, UAE / A
-OMDB / Dubai Intl. / Dubai, UAE / A
-OOMS / Muscat Intl. / Muscat, Oman / A
-OPKC / Jinnah Intl. / Karachi, Pakistan / A
-OPLA / Allama Iqbal Intl. / Lahore, Pakistan / A
-OTBD / Hamad Intl. / Doha, Qatar / A
-PACD / Cold Bay Airport / Cold Bay, AK, USA / A
-PAFA / Fairbanks Intl. / Fairbanks, AK, USA / A
-PAKN / King Salmon Airport / King Salmon, AK, USA / A
-PANC / Ted Stevens Anchorage Intl. / Anchorage, AK, USA / A
-PASY / Eareckson Air Station / Shemya, AK, USA / A
-PGSN / Saipan Intl. / Saipan, Northern Mariana / A
-PGUM / Guam Intl. / Agana, Guam, USA / A
-PHNL / Inouye Intl. / Honolulu, HI, USA / A
-PMDY / Henderson Field / Midway Island / A
-RCKH / Kaohsiung Intl. / Kaohsiung, Taiwan / A, S
-RCTP / Taiwan Taoyuan Intl. / Taoyuan, Taiwan / R
-RJAA / New Tokyo (Narita) Intl. / Tokyo, Japan / R
-RJBB / Kansai Intl. / Osaka, Japan / R
-RJCC / New Chitose Airport / Sapporo, Japan / A
-RJFF / Fukuoka Intl. / Fukuoka, Japan / A, S
-RJGG / Chubu Centrair Intl. / Nagoya, Japan / A
-RJSS / Sendai Intl. / Sendai, Japan / A
-RJTT / Tokyo (Haneda) Intl. / Tokyo, Japan / A
-ROAH / Naha Airport / Naha, Japan / A
-RPLC / Clark Intl. / Angel City, Philippines / A
-RPLL / Ninoy Aquino Intl / Manila, Philippines / A
-UBBB / Heydar Aliyev Intl. / Baku, Azerbaijan / A
-UGTB / Shota Rustaveli Tbilisi Intl. / Tbilisi, Georgia / A
-VAAH / Sardar Vallabhbhai Patel Intl. / Ahmedabad, India / A
-VABB / Chhatrapati Shivaji Maharaj Intl. / Mumbai, India / A
-VDTI / Techo Intl. / Kandal, Cambodia / A
-VECC / Netaji Subhas Chandra Bose Intl. / Kolkata, India / A
-VIDP / Indira Gandhi Intl. / Delhi, India / A
-VHHH / Hong Kong Intl. / Hong Kong, China / A, S
-VMMC / Macao Intl. / Macao, China / A
-VOMM / Chennai Intl. / Chennai, India / A
-VTBD / Don Mueang Intl. / Bangkok, Thailand / A
-VTBS / Suvarnabhumi Intl. / Bangkok, Thailand / R
-VTBU / U-Tapao Rayong Pattaya Intl. / Rayong, Thailand / A
-VTCC / Chiang Mai Intl. / Chiang Mai, Thailand / A
-VVNB / Noi bai Intl. / Hanoi, Vietnam / A
-VVTS / Tan Son Nhat Intl. / Ho Chi Minh, Vietnam / A
-VYYY / Yangon Intl. / Yangon, Myanmar / A`;
+function fleetFromOpsSpecs(cols) {
+    const map = new Map();
+    rawOpsC64.trim().split('\n').forEach(line => {
+        const p = line.split(' / ').map(x => x.trim());
+        if (p.length < 7) return;
+        const [icao, name] = p;
+        const vals = cols.map(i => p[i]);
+        const on = vals.map(v => v && v !== '-');
+        if (!on.some(Boolean)) return;
+        let type;
+        if (cols.length === 1) type = vals[0];
+        else if (on[0] && on[1]) type = vals[0] === vals[1] ? vals[0] : `941 ${vals[0]} · 1041 ${vals[1]}`;
+        else type = on[0] ? `941 ${vals[0]}` : `1041 ${vals[1]}`;
+        const coords = coordsDB[icao] || [0, 0];
+        map.set(icao, { icao, name, type, lat: coords[0], lng: coords[1] });
+    });
+    return Array.from(map.values());
+}
 
 const rawDomestic = `
 RCTP / 桃園國際機場 / Taoyuan, Taiwan / D
@@ -1570,9 +1487,9 @@ function parseFleetData(rawString) {
 }
 
 const fleets = {
-    "A321": parseFleetData(rawA321),
-    "A330": parseFleetData(rawA330),
-    "A350": parseFleetData(rawA350),
+    "A321": fleetFromOpsSpecs([3]),
+    "A330": fleetFromOpsSpecs([4]),
+    "A350": fleetFromOpsSpecs([5, 6]),
     "Domestic": parseFleetData(rawDomestic)
 };
 
