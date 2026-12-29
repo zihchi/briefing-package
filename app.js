@@ -86,8 +86,7 @@ const flightGroups = [
       { flightNo: "791", route: "TPE/CRK" }, { flightNo: "792", route: "CRK/TPE" },
       { flightNo: "1703", route: "TPE/DAD" }, { flightNo: "1704", route: "DAD/TPE" },
       { flightNo: "1711", route: "TPE/SGN" }, { flightNo: "1712", route: "SGN/TPE" },
-      { flightNo: "1751", route: "TPE/CNX" }, { flightNo: "1752", route: "CNX/TPE" },
-      { flightNo: "1761", route: "TPE/CGK" }, { flightNo: "1762", route: "CGK/TPE" }
+      { flightNo: "1751", route: "TPE/CNX" }, { flightNo: "1752", route: "CNX/TPE" }
   ]},
   { region: "北美航線", flights: [
       { flightNo: "001", route: "LAX/TPE" }, { flightNo: "002", route: "TPE/LAX" },
