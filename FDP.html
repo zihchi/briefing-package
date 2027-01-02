@@ -163,15 +163,15 @@
                         FDP & Rest Analyzer
                         <span class="text-[0.65rem] align-middle bg-[#bfa276] text-[#0f172a] px-2 py-0.5 rounded font-black uppercase tracking-wider whitespace-nowrap shadow-sm">FOM 4.7.5</span>
                     </h1>
-                    <p class="text-slate-500 text-[0.75rem] font-bold tracking-[0.08em] uppercase font-mono mt-0.5">CAR 07-02A</p>
+                    <p class="text-slate-500 text-[0.72rem] font-bold tracking-[0.04em] font-mono mt-0.5">FOM R19-TR02（2026/12/31）· CAR 07-02A（113/12/27）</p>
                 </div>
             </div>
             
         </div>
 
-        <!-- 4.7.5 限制總表：點開全螢幕看圖 -->
-        <button type="button" onclick="ftlOpen()" class="w-full md:w-auto flex items-center justify-center gap-2 bg-[#0f172a] text-[#bfa276] font-bold text-[0.85rem] px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition-all shrink-0">
-            <i class="fas fa-table"></i> 限制總表 (4.7.5)
+        <!-- 4.7.5 規定速查：全螢幕閱讀（依飛時整理文件） -->
+        <button type="button" onclick="rulesOpen()" class="w-full md:w-auto flex items-center justify-center gap-2 bg-[#0f172a] text-[#bfa276] font-bold text-[0.85rem] px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition-all shrink-0">
+            <i class="fas fa-book-open"></i> 規定速查 (4.7.5)
         </button>
     </header>
 
@@ -226,9 +226,9 @@
                             <span class="zh">派遣人數</span>
                         </div>
                         <div class="segmented-control">
-                            <label><input type="radio" name="crew" value="2" checked onchange="updateUI(); safeCalculate()"><span>2</span></label>
-                            <label><input type="radio" name="crew" value="3" onchange="updateUI(); safeCalculate()"><span>3</span></label>
-                            <label><input type="radio" name="crew" value="4" onchange="updateUI(); safeCalculate()"><span>4</span></label>
+                            <label><input type="radio" name="crew" value="2" checked onchange="updateUI(); safeCalculate()"><span>2 · 標準</span></label>
+                            <label><input type="radio" name="crew" value="3" onchange="updateUI(); safeCalculate()"><span>3 · 加強</span></label>
+                            <label><input type="radio" name="crew" value="4" onchange="updateUI(); safeCalculate()"><span>4 · 雙飛</span></label>
                         </div>
                     </div>
 
@@ -299,11 +299,19 @@
                         <label class="toggle-chk hide-initially border-[#e9d5ff] bg-[#faf5ff]" id="picDiscretionBox">
                             <input type="checkbox" id="picDiscretion" onchange="safeCalculate()">
                             <div class="toggle-content">
-                                <span class="toggle-title text-purple-800">Commander's Discretion (+2h)</span>
-                                <span class="toggle-desc text-purple-600">機長裁量權延長</span>
+                                <span class="toggle-title text-purple-800">不可抗力轉降 · PIC 核准（FDP +2h）②</span>
+                                <span class="toggle-desc text-purple-600">僅限天災等不可抗力造成轉降；24 小時內 FT 仍不得超過 16</span>
                             </div>
                         </label>
                     </div>
+
+                    <!-- 適用限制（依組員編制，對照 4.7.5 主表；目前 FT 對應的 RP 列會標示） -->
+                    <div id="crewRules" class="rounded-xl border border-slate-200 bg-white overflow-hidden text-sm"></div>
+                    <ul class="text-[0.72rem] text-slate-500 font-semibold leading-relaxed list-disc pl-5 space-y-0.5">
+                        <li>FDP 從報到起算；飛行前緊接的勤務（含 DHD）從該勤務報到起算。</li>
+                        <li>待命地點沒有 suitable rest facility：FDP 從待命開始起算。</li>
+                        <li>FDP 結束＝BLK IN 且關車（須留在機上時到 released）；收尾 30 分鐘不算 FDP。</li>
+                    </ul>
 
                     <hr class="border-slate-200">
 
@@ -511,6 +519,7 @@
                             <label><input type="radio" name="woclDays" value="0" checked onchange="safeCalculate()"><span>無/單日</span></label>
                             <label><input type="radio" name="woclDays" value="2" onchange="safeCalculate()"><span>連續 2 日 (34h)</span></label>
                             <label><input type="radio" name="woclDays" value="3" onchange="safeCalculate()"><span>連續 3 日 (54h)</span></label>
+                            <label><input type="radio" name="woclDays" value="4" onchange="safeCalculate()"><span>超過 3 日（不可派遣）</span></label>
                         </div>
                         <label class="toggle-chk mt-2 bg-white border border-purple-100">
                             <input type="checkbox" id="woclExempt" onchange="safeCalculate()">
@@ -587,14 +596,29 @@
                         <label class="toggle-chk border-[#fef3c7] bg-[#fffbeb]">
                             <input type="checkbox" id="timeDiff6h" onchange="safeCalculate()">
                             <div class="toggle-content">
-                                <span class="toggle-title text-amber-700">Time Diff ≥ 6h & Stay > 48h</span>
-                                <span class="toggle-desc text-amber-600">時差大於6小時且停留超過48小時（需 48h 休息）</span>
+                                <span class="toggle-title text-amber-700">長時差停留後返回基地（時差 ≥ 6h 且停留 > 48h）</span>
+                                <span class="toggle-desc text-amber-600">返回基地後 48 小時內不得派遣飛行；例外：飛回原停留地或與其時差 3 小時內的地方（DHD 可派）</span>
                             </div>
                         </label>
                     </div>
 
                     <!-- Outstation Extras -->
                     <div id="uiOutExtras" class="space-y-5 pt-2 border-t border-dashed border-slate-200 hide-initially">
+                        <!-- 外站最早 STD 推算（交通時間各站不同，自行帶入） -->
+                        <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-3">
+                            <div class="bilingual-label"><span class="en text-sky-800">Earliest STD（Outstation）</span><span class="zh">外站最早 STD 推算：BLK IN ＋ 30 分 ＋ 交通 ＋ RP ＋ 交通 ＋ 報到準備</span></div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="text-xs font-bold text-slate-600">到飯店交通（分）<input type="text" inputmode="numeric" id="osHotelMin" class="nint mt-1 !w-full text-center font-bold" placeholder="例 40" onchange="safeCalculate()"></label>
+                                <label class="text-xs font-bold text-slate-600">到登機門交通（分）<input type="text" inputmode="numeric" id="osGateMin" class="nint mt-1 !w-full text-center font-bold" placeholder="含安檢證照" onchange="safeCalculate()"></label>
+                            </div>
+                            <div class="segmented-control">
+                                <label><input type="radio" name="osPrep" value="60" checked onchange="safeCalculate()"><span>準備 60 分·亞洲</span></label>
+                                <label><input type="radio" name="osPrep" value="70" onchange="safeCalculate()"><span>70 分·美歐澳紐</span></label>
+                            </div>
+                            <div id="osResult" class="text-sm font-mono text-slate-500">輸入 BLK IN 與兩段交通時間後計算</div>
+                            <button type="button" id="osApply" class="hidden text-xs font-extrabold text-sky-800 bg-white border border-sky-300 rounded-md px-3 py-1.5" onclick="applyOutstationPlan()">套用到下方入住／退房時間</button>
+                        </div>
+
                         <div class="time-input-group border-l-4 border-l-[#3b82f6]">
                             <div class="flex justify-between items-start sm:items-center gap-2">
                                 <div class="bilingual-label">
@@ -647,6 +671,7 @@
                     <span id="chWOCL" class="status-chip na">WOCL —</span>
                     <span id="chSec"  class="status-chip na">SEC —</span>
                 </div>
+                <ul id="ruleNotes" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-900 space-y-1 list-none"></ul>
 
                 <div class="dashboard-grid">
                     <div id="cardMFDP" class="dash-card ok">
@@ -768,6 +793,13 @@ document.addEventListener('change', (e) => {
 }, true);
 
 let currentLocation = 'home';
+let gOutPlan = null;   // 外站最早 STD 推算結果（休息開始／最早離開飯店）
+function applyOutstationPlan() {
+    if(!gOutPlan) return;
+    parsedTimesUTC['hotelIn'] = gOutPlan.rs; parsedTimesUTC['hotelOut'] = gOutPlan.leave;
+    ['hotelIn', 'hotelOut'].forEach(f => { renderFieldFromUTC(f); setBadge(f); });
+    safeCalculate();
+}
 // Each field has an input mode: 'local' or 'zulu' (toggle by tapping its badge).
 // In local mode, report uses Base TZ (departure); other fields use Rest TZ.
 const timeFields = ['report', 'blockIn', 'release', 'dhdEnd', 'nextReport', 'hotelIn', 'hotelOut'];
@@ -1310,6 +1342,36 @@ function enforceAfterReport() {
     });
 }
 
+// 4.7.5 主表（FOM R19-TR02）：依組員編制
+const CREW_RULES = {
+    '2': { name: '標準 Single', ft: { c1: 10, no: 10 }, fdp: 14, rp: [[8, 10, ''], [10, 18, '']], ft7: '32', ext: '' },
+    '3': { name: '加強 Multiple', ft: { c1: 16, no: 12 }, fdp: 18, rp: [[8, 10, '①'], [12, 18, ''], [16, 24, '']], ft7: '無', ext: '僅限不可抗力轉降：可 +2 ②' },
+    '4': { name: '雙飛 Double', ft: { c1: 18, no: 12 }, fdp: 24, rp: [[8, 10, '①'], [16, 18, ''], [18, 22, '③']], ft7: '無', ext: '' }
+};
+function renderCrewRules() {
+    const el = document.getElementById('crewRules'); if(!el) return;
+    const crew = document.querySelector('input[name="crew"]:checked').value;
+    const R = CREW_RULES[crew];
+    const c1 = document.querySelector('input[name="class1"]:checked')?.value === 'yes';
+    const ftParts = (document.getElementById('flightTime').value || '0:0').split(':');
+    const ftH = ((parseInt(ftParts[0])||0)*60 + (parseInt(ftParts[1])||0)) / 60;
+    const ftMax = crew === '2' ? R.ft.c1 : (c1 ? R.ft.c1 : R.ft.no);
+    let prev = 0, rows = '';
+    R.rp.forEach(([hi, rp, mark]) => {
+        const on = ftH > prev - 1e-9 && ftH <= hi && (prev === 0 ? true : ftH > prev);
+        const lbl = prev === 0 ? `FT ≤ ${hi}` : `${prev} < FT ≤ ${hi}`;
+        rows += `<div class="flex justify-between px-3 py-1.5 border-t border-slate-100 ${on ? 'bg-emerald-100 font-extrabold text-emerald-900' : 'bg-[#f3f9ef]'}"><span>${lbl}${on ? ' ◀ 目前' : ''}</span><span class="font-mono">RP ${rp}${mark ? ' ' + mark : ''}</span></div>`;
+        prev = hi;
+    });
+    el.innerHTML = `<div class="px-3 py-2 bg-[#0f172a] text-white font-extrabold flex justify-between items-center"><span>適用限制 · ${R.name}</span><button type="button" onclick="rulesOpen('r-main')" class="text-[0.7rem] text-[#bfa276] font-bold">主表 ›</button></div>`
+        + `<div class="grid grid-cols-3 text-center border-b border-slate-100">`
+        + `<div class="py-2 bg-[#fdeee4]"><div class="text-[0.6rem] font-extrabold text-slate-500">FT 上限</div><div class="font-mono font-extrabold text-lg">${ftMax}</div>${crew !== '2' ? `<div class="text-[0.6rem] text-slate-500">${c1 ? '有' : '無'} Class 1</div>` : ''}</div>`
+        + `<div class="py-2 bg-[#dde6f4]"><div class="text-[0.6rem] font-extrabold text-slate-500">FDP 上限</div><div class="font-mono font-extrabold text-lg">${R.fdp}</div>${R.ext ? '<div class="text-[0.6rem] text-slate-500">轉降 +2 ②</div>' : ''}</div>`
+        + `<div class="py-2 bg-slate-50"><div class="text-[0.6rem] font-extrabold text-slate-500">航段 / FDP</div><div class="font-mono font-extrabold text-lg">4</div><div class="text-[0.6rem] text-slate-500">轉降最多 6 ④</div></div></div>`
+        + rows
+        + `<div class="px-3 py-1.5 border-t border-slate-100 text-[0.7rem] text-slate-600 font-semibold">7 日：FT 上限 ${R.ft7}｜RP 最低 30　·　30 日：FT 120、DP 230（+待命/DHD 30）　·　90 日 FT 300　·　12 月 FT 1000</div>`;
+}
+
 function updateUI() {
     const crew = document.querySelector('input[name="crew"]:checked').value;
     const c1Box = document.getElementById('class1Box');
@@ -1440,8 +1502,7 @@ function calculateCore() {
     // ---- Commander's discretion (FOM 4-17 C.c) ----
     let extPic = 0;
     if(crew === "3" && document.getElementById('picDiscretion').checked) {
-        extPic = 120; maxFDP += extPic;
-        maxFT = Math.max(maxFT, 16*60); // 改航延長時最大飛時上限放寬至 16h
+        extPic = 120; maxFDP += extPic;  // FOM P4-16 ②：只延長 FDP；24 小時內 FT 仍不得超過 16（不提高 FT 上限）
     }
 
     // ---- AUTO Max FDP result (Req 2): latest end = report + maxFDP ----
@@ -1506,6 +1567,13 @@ function calculateCore() {
         cardFDP.classList.add('hide-initially');
     }
 
+    // ---- ULR：任一單一不落地航段 FT ≥ 16h（FOM 4.8） ----
+    const secMins = [];
+    if(document.getElementById('enableP2').checked) document.querySelectorAll('#p2Sectors .p2-sector:not(.hide-initially) .p2-dur').forEach(i => { const v = p2HM(i.value); if(v) secMins.push(v); });
+    else if(document.querySelector('input[name="btMode"]:checked').value === 'sector') document.querySelectorAll('#sectorRows .sector-row:not(.hide-initially) .sector-input').forEach(i => { const v = p2HM(i.value); if(v) secMins.push(v); });
+    const ulr = secMins.some(m => m >= 16*60);
+    const ulrMaybe = !ulr && !secMins.length && actFT >= 16*60;
+
     // ---- Rest calculation (Phase 3, 3-option Rest Start) ----
     let actRest = 0, restStart = null, restEnd = null, minRest = 0, restValid = false;
     let reqRest = 0, reqReason = '';
@@ -1564,7 +1632,9 @@ function calculateCore() {
         if(document.getElementById('timeDiff6h').checked && currentLocation === 'home') cand.push([48*60, '時差≥6h且停留>48h']);
         const woclDays = parseInt((document.querySelector('input[name="woclDays"]:checked')||{}).value) || 0;
         const woclExempt = document.getElementById('woclExempt').checked;
-        if(!woclExempt && woclDays >= 3) cand.push([54*60, '連續3日觸及WOCL']);
+        if(ulr && currentLocation !== 'home') cand.push([48*60, 'ULR 外站停留 48h（至少 2 個 local nights）']);
+        if(woclDays >= 4) { /* 不可派遣：由 ruleNotes 與狀態列標示 */ }
+        else if(!woclExempt && woclDays >= 3) cand.push([54*60, '連續3日觸及WOCL']);
         else if(!woclExempt && woclDays >= 2) cand.push([34*60, '連續2日觸及WOCL']);
         cand.forEach(([v, r]) => { if(v > reqRest) { reqRest = v; reqReason = r; } });
     }
@@ -1581,6 +1651,47 @@ function calculateCore() {
         cardRest.classList.add('hide-initially');
         document.getElementById('exemptionInfo').classList.add('hidden');
     }
+
+    // ---- 外站最早 STD 推算 ----
+    gOutPlan = null;
+    const osRes = document.getElementById('osResult'), osBtn = document.getElementById('osApply');
+    if(osRes) {
+        const hMin = parseInt(document.getElementById('osHotelMin').value), gMin = parseInt(document.getElementById('osGateMin').value);
+        const prep = parseInt((document.querySelector('input[name="osPrep"]:checked')||{}).value) || 60;
+        if(restOn && currentLocation !== 'home' && blockIn && !isNaN(hMin) && !isNaN(gMin)) {
+            const rs = new Date(blockIn.getTime() + (30 + hMin)*60000);
+            const leave = new Date(rs.getTime() + reqRest*60000);
+            const rep = new Date(leave.getTime() + gMin*60000);
+            const std = new Date(rep.getTime() + prep*60000);
+            const off = restTzVal()*3600000;
+            const L = d => { const x = new Date(d.getTime() + off); return `${x.getUTCMonth()+1}/${x.getUTCDate()} ${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}L`; };
+            const Z = d => `${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}z`;
+            const line = (k, d, strong, sub) => `<div class="flex justify-between items-baseline gap-2 ${strong ? 'text-sky-900 font-extrabold text-base' : 'text-slate-700'}"><span class="font-sans font-bold text-[0.8rem] leading-tight">${k}${sub ? `<br><span class="text-[0.65rem] text-slate-500">${sub}</span>` : ''}</span><span class="whitespace-nowrap">${L(d)} · ${Z(d)}</span></div>`;
+            osRes.innerHTML = line('休息開始', rs, false, '到飯店') + line('最早離開飯店', leave, false, `RP ${fmt(reqRest)}`) + line('最早報到', rep) + line('最早 STD', std, true);
+            gOutPlan = { rs, leave };
+            osBtn.classList.remove('hidden');
+        } else {
+            osRes.textContent = currentLocation === 'home' ? '—' : '輸入 BLK IN 與兩段交通時間後計算';
+            osBtn.classList.add('hidden');
+        }
+    }
+
+    // ---- 規則提醒 ----
+    const notes = [];
+    const woclDaysN = parseInt((document.querySelector('input[name="woclDays"]:checked')||{}).value) || 0;
+    const woclBan = restOn && woclDaysN >= 4;
+    if(woclBan) notes.push(['bad', '連續超過 3 天碰到 02:00–05:00：<b>不可派遣</b>（14 小時休息豁免不適用於此上限）。']);
+    if(ulr) notes.push(['bad', `ULR（單一航段 FT ≥ 16）：改用 4.8 休息規定，不用表中 RP。外站 48h 至少 2 個 local nights；任務結束後連續 4 個 local nights。`]);
+    else if(ulrMaybe) notes.push(['warn', 'FT ≥ 16：若是單一不落地航段屬 ULR，改用 4.8 休息規定。']);
+    if(crew !== '2' && actFT <= 8*60 && actFDP !== null && actFDP > 14*60) notes.push(['warn', `${crew === '3' ? '加強' : '雙飛'}組員 FT ≤ 8 但 FDP ${fmt(Math.round(actFDP))} > 14：不可直接用 RP 10，<b>先向 CRS 確認 RP</b>（表格說明 ①）。`]);
+    if(extPic > 0) notes.push(['warn', 'FDP +2：僅限天災等不可抗力造成轉降且 PIC 核准；PIC 不可強迫組員同意延長。']);
+    if(restOn && currentLocation === 'home' && document.getElementById('timeDiff6h').checked) notes.push(['warn', '長時差停留返回基地：48 小時內不得派遣飛行（例外：飛回原停留地或與其時差 3 小時內；DHD 可派但先給最低休息）。']);
+    const nl = document.getElementById('ruleNotes');
+    if(nl) {
+        nl.innerHTML = notes.map(([t, h]) => `<li class="${t === 'bad' ? 'text-red-700' : ''}">${t === 'bad' ? '⛔' : '⚠️'} ${h}</li>`).join('');
+        nl.classList.toggle('hidden', !notes.length);
+    }
+    renderCrewRules();
 
     // ---- WOCL detection (uses actual FDP end if available, else max FDP end) ----
     const dutyEnd = fdpEndUTC || maxFDPEnd;
@@ -1631,7 +1742,7 @@ function calculateCore() {
     }
 
     // ---- Compliance status bar ----
-    updateStatusBar({ fdpBad, ftBad, restBad, wocl: touchesWOCL, secCount, sectorLimit, sectorBad });
+    updateStatusBar({ fdpBad, ftBad, restBad, wocl: touchesWOCL, secCount, sectorLimit, sectorBad, hardBad: woclBan || ulr, soft: notes.length > 0 });
 }
 
 function updateStatusBar(s) {
@@ -1641,11 +1752,11 @@ function updateStatusBar(s) {
     setChip('chRest', s.restBad === null ? 'na' : (s.restBad ? 'bad' : 'ok'), 'REST ' + (s.restBad === null ? '—' : (s.restBad ? '✗' : '✓')));
     setChip('chWOCL', s.wocl ? 'warn' : 'ok',                                 'WOCL ' + (s.wocl ? '!' : '✓'));
     setChip('chSec',  s.secCount === null ? 'na' : (s.sectorBad ? 'bad' : 'ok'), 'SEC ' + (s.secCount === null ? '—' : (s.secCount + '/' + s.sectorLimit)));
-    const anyBad = s.fdpBad || s.ftBad || s.restBad || s.sectorBad;
+    const anyBad = s.fdpBad || s.ftBad || s.restBad || s.sectorBad || s.hardBad;
     const ov = document.getElementById('stOverall');
     if(!ov) return;
     if(anyBad) { ov.className = 'status-chip bad'; ov.innerText = '違規 CHECK'; }
-    else if(s.wocl) { ov.className = 'status-chip warn'; ov.innerText = '注意 CAUTION'; }
+    else if(s.wocl || s.soft) { ov.className = 'status-chip warn'; ov.innerText = '注意 CAUTION'; }
     else { ov.className = 'status-chip ok'; ov.innerText = '合規 OK'; }
 }
 
@@ -1729,98 +1840,220 @@ function drawTimelineEngine(containerId, start, end, actMins, limMins, hasDHD, d
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
+window.addEventListener('DOMContentLoaded', () => { try { renderCrewRules(); } catch (e) {} });
 </script>
-<!-- ===== 4.7.5 Flight Time Limitation 總表檢視器：雙指縮放 / 雙擊放大 / ＋− ===== -->
+<!-- ===== 4.7.5 規定速查（依「飛時」整理文件：FOM R19-TR02、CAR 07-02A） ===== -->
 <style>
-#ftl-view { position: fixed; inset: 0; z-index: 9999; background: #0f172a; display: flex; flex-direction: column; }
-#ftl-view[hidden] { display: none; }
-#ftl-head { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); background: #0f172a; color: #e2e8f0; border-bottom: 1px solid #1e293b; }
-#ftl-head b { flex: 1; min-width: 0; font-size: 14px; color: #bfa276; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ftl-head button { min-width: 40px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 14px; }
-#ftl-head .ftl-close { border-color: #ef4444; color: #fca5a5; }
-#ftl-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: #fff; }
-#ftl-img { display: block; width: 100%; height: auto; max-width: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#ftl-tip { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(15,23,42,.85); color: #e2e8f0; font-size: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+#rules-view { position: fixed; inset: 0; z-index: 9999; background: #f8fafc; display: flex; flex-direction: column; }
+#rules-view[hidden] { display: none; }
+#rules-head { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); background: #0f172a; color: #e2e8f0; }
+#rules-head b { flex: 1; min-width: 0; font-size: 14px; color: #bfa276; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rules-head button { min-width: 40px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 14px; }
+#rules-head .rc { border-color: #ef4444; color: #fca5a5; }
+#rules-nav { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: #fff; border-bottom: 1px solid #e2e8f0; -webkit-overflow-scrolling: touch; }
+#rules-nav a { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 5px 11px; text-decoration: none; white-space: nowrap; }
+#rules-body { position: relative; flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 16px max(14px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+#rules-body .rb { max-width: 980px; margin: 0 auto; color: #1e293b; font-size: 14px; line-height: 1.65; }
+#rules-body h3 { font-size: 17px; font-weight: 900; color: #1e3a8a; margin: 26px 0 8px; scroll-margin-top: 10px; }
+#rules-body h3:first-child { margin-top: 4px; }
+#rules-body ul { list-style: disc; padding-left: 20px; margin: 6px 0; }
+#rules-body li { margin: 3px 0; }
+#rules-body .src { color: #94a3b8; font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+#rules-body .red { color: #c81e1e; font-weight: 800; }
+#rules-body table.rt { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; margin: 8px 0; }
+#rules-body table.rt th, #rules-body table.rt td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+#rules-body table.rt th { background: #e2e8f0; font-weight: 800; }
+#rules-body .crew-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 820px) { #rules-body .crew-grid { grid-template-columns: repeat(3, 1fr); } }
+#rules-body .cc { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
+#rules-body .cc h4 { margin: 0; padding: 8px 12px; background: #0f172a; color: #fff; font-size: 15px; font-weight: 900; }
+#rules-body .cc h4 small { color: #bfa276; font-weight: 700; margin-left: 6px; }
+#rules-body .cc .row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 12px; border-top: 1px solid #e2e8f0; font-size: 13px; }
+#rules-body .cc .row b { font-variant-numeric: tabular-nums; }
+#rules-body .cc .ft { background: #fdeee4; } #rules-body .cc .rp { background: #e8f3e2; } #rules-body .cc .fdp { background: #dde6f4; }
+#rules-body .cc .hd { background: #f1f5f9; font-size: 11.5px; font-weight: 800; color: #475569; }
+#rules-body .cum { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 820px) { #rules-body .cum { grid-template-columns: repeat(4, 1fr); } }
+#rules-body .cum div { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; }
+#rules-body .cum .k { font-size: 11.5px; font-weight: 800; color: #64748b; }
+#rules-body .cum .v { font-size: 22px; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums; }
+#rules-body .cum .n { font-size: 11.5px; color: #475569; line-height: 1.45; }
+#rules-body .note { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+#rules-body .note p { margin: 5px 0; }
+#rules-body img.tl { width: 100%; height: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
 </style>
-<div id="ftl-view" hidden role="dialog" aria-label="Flight Time Limitation 4.7.5">
-    <div id="ftl-head">
+<div id="rules-view" hidden role="dialog" aria-label="Flight Time Limitation 4.7.5 規定速查">
+    <div id="rules-head">
         <b>Flight Time Limitation (4.7.5)</b>
-        <button type="button" onclick="ftlZoom(1/1.4)" aria-label="縮小">−</button>
-        <button type="button" onclick="ftlZoom(1.4)" aria-label="放大">＋</button>
-        <button type="button" onclick="ftlFit()" aria-label="符合寬度">⤢</button>
-        <button type="button" class="ftl-close" onclick="ftlClose()" aria-label="關閉">✕</button>
+        <button type="button" onclick="rulesZoom(-1)" aria-label="字體縮小">A−</button>
+        <button type="button" onclick="rulesZoom(1)" aria-label="字體放大">A＋</button>
+        <button type="button" class="rc" onclick="rulesClose()" aria-label="關閉">✕</button>
     </div>
-    <div id="ftl-body"><img id="ftl-img" alt="Flight Time Limitation 4.7.5 總表" draggable="false"></div>
-    <div id="ftl-tip">雙指縮放 · 雙擊放大</div>
+    <nav id="rules-nav">
+        <a href="#r-main">主表</a><a href="#r-notes">表格說明</a><a href="#r-rp">1 休息</a><a href="#r-fdp">2 FDP</a><a href="#r-split">3 途中休息</a><a href="#r-tz">4 長時差</a><a href="#r-wocl">5 WOCL</a><a href="#r-tl">6 時間軸</a><a href="#r-ulr">7 ULR</a>
+    </nav>
+    <div id="rules-body"><div class="rb" id="rules-content">
+        <p style="margin:0 0 4px;color:#475569;font-size:12.5px">國際線飛航組員適用，單位為小時。依據 FOM R19-TR02（2026/12/31 生效）和民航法規 07-02A（113/12/27 修正）。<br>FT＝飛航時間　FDP＝飛航執勤期間　DP＝執勤期間　RP＝連續休息時間　DHD＝調派　①–⑥ 見表格說明</p>
+
+        <h3 id="r-main">連續 24 小時／連續 7 日（依組員編制）</h3>
+        <div class="crew-grid">
+            <div class="cc"><h4>標準<small>Single · 2 人</small></h4>
+                <div class="row ft"><span>FT 上限</span><b>10</b></div>
+                <div class="row hd"><span>FT</span><span>執勤後 RP</span></div>
+                <div class="row rp"><span>FT ≤ 8</span><b>10</b></div>
+                <div class="row rp"><span>8 &lt; FT ≤ 10</span><b>18</b></div>
+                <div class="row fdp"><span>FDP 上限</span><b>14</b></div>
+                <div class="row"><span>航段</span><span>每個 FDP 最多 <b>4</b> 段 ④</span></div>
+                <div class="row ft"><span>7 日 FT 上限</span><b>32</b></div>
+                <div class="row rp"><span>7 日 RP 最低</span><b>30</b></div>
+            </div>
+            <div class="cc"><h4>加強<small>Multiple · 3 人</small></h4>
+                <div class="row ft"><span>FT 上限</span><span>有 Class 1 <b>16</b>｜無 <b>12</b></span></div>
+                <div class="row hd"><span>FT</span><span>執勤後 RP</span></div>
+                <div class="row rp"><span>FT ≤ 8</span><b>10 ①</b></div>
+                <div class="row rp"><span>8 &lt; FT ≤ 12</span><b>18</b></div>
+                <div class="row rp"><span>12 &lt; FT ≤ 16</span><b>24</b></div>
+                <div class="row fdp"><span>FDP 上限</span><b>18</b></div>
+                <div class="row fdp"><span>僅限不可抗力轉降</span><b>可 +2 ②</b></div>
+                <div class="row"><span>航段</span><span>每個 FDP 最多 <b>4</b> 段 ④</span></div>
+                <div class="row ft"><span>7 日 FT 上限</span><b>無</b></div>
+                <div class="row rp"><span>7 日 RP 最低</span><b>30</b></div>
+            </div>
+            <div class="cc"><h4>雙飛<small>Double · 4 人</small></h4>
+                <div class="row ft"><span>FT 上限</span><span>有 Class 1 <b>18</b>｜無 <b>12</b></span></div>
+                <div class="row hd"><span>FT</span><span>執勤後 RP</span></div>
+                <div class="row rp"><span>FT ≤ 8</span><b>10 ①</b></div>
+                <div class="row rp"><span>8 &lt; FT ≤ 16</span><b>18</b></div>
+                <div class="row rp"><span>16 &lt; FT ≤ 18</span><b>22 ③</b></div>
+                <div class="row fdp"><span>FDP 上限</span><b>24</b></div>
+                <div class="row"><span>航段</span><span>每個 FDP 最多 <b>4</b> 段 ④</span></div>
+                <div class="row ft"><span>7 日 FT 上限</span><b>無</b></div>
+                <div class="row rp"><span>7 日 RP 最低</span><b>30</b></div>
+            </div>
+        </div>
+        <h3 style="margin-top:16px">累計限制（所有編制）</h3>
+        <div class="cum">
+            <div><div class="k">連續 30 日 FT 上限</div><div class="v">120</div></div>
+            <div><div class="k">連續 30 日 DP 上限</div><div class="v">230</div><div class="n">待命和 DHD 最多再加 30，合計上限 260 ⑤</div></div>
+            <div><div class="k">連續 90 日 FT 上限</div><div class="v">300</div></div>
+            <div><div class="k">連續 12 個月 FT 上限</div><div class="v">1000</div><div class="n">只有政府緊急運輸且經民航局核准，才可到 1200 ⑥</div></div>
+        </div>
+
+        <h3 id="r-notes">表格說明</h3>
+        <div class="note">
+            <p><b>① 加強／雙飛 FT ≤ 8、RP 10：</b>FOM 只看 FT。法規要求 FT 和 FDP 都在標準組員限度內（FDP ≤ 14），才能用標準組員的 RP。<span class="red">FDP 超過 14 時，先向 CRS 確認 RP。</span><span class="src">FOM P4-15；法規第 37 條</span></p>
+            <p><b>② 加強組員 FDP +2：</b>條件是天災等不可抗力造成<span class="red">轉降</span>，而且 PIC 核准。24 小時內 FT 仍不得超過 16。PIC 可建議組員同意延長，但不可強迫。<span class="src">FOM P4-16；法規第 42 條</span></p>
+            <p><b>③ 單一不落地航段 FT 達 16 小時以上：</b>屬於 ULR，<span class="red">改用 4.8 的休息規定，不用表中的 RP</span>，見第 7 節。<span class="src">FOM P2-19、P4-19</span></p>
+            <p><b>④ 航段：</b>只有天災等不可抗力造成<span class="red">轉降</span>時，才可到 6 段。FOM 寫的是「single flight duty period」，這裡解讀為「單一次 FDP」，所以三種編制都適用。<span class="src">FOM P4-17；法規第 39 條上限為 6 次</span></p>
+            <p><b>⑤ 30 日 DP：</b>多出的 30 小時只能是待命或 DHD。<span class="src">FOM P4-15 Note ii；法規第 43 條之一</span></p>
+            <p><b>⑥ 12 個月 1200：</b>FOM 4.7.5 只寫 1000，1200 出自法規。<span class="src">FOM P4-15；法規第 44 條</span></p>
+            <p><b>國內線：</b>24 小時內 FT 上限 8，FDP 上限 12。<span class="src">FOM P4-15 Note iv</span></p>
+        </div>
+
+        <h3 id="r-rp">1. 休息（RP）</h3>
+        <ul>
+            <li>飛行任務或待命前，至少連續休息 <b>10 小時</b>。<span class="src">FOM P4-15；法規第 37 條之二</span></li>
+            <li><b>收尾 30 分鐘：</b>BLK IN 後還要下旅客、安全檢查、處理文件，所以固定保留 30 分鐘才開始算休息。實際超過 30 分鐘，就算到實際完成時間，並通報 Pilot Reporting Center 調整。<span class="red">這 30 分鐘不算 FDP。</span><span class="src">FOM P4-16；法規第 43 條</span></li>
+            <li><b>基地：</b>收尾結束後開始休息，到下次報到為止。<span class="src">FOM P4-16；PAM P10-2</span></li>
+            <li><b>外站：</b><span class="red">到飯店才開始休息，離開飯店就停止。</span>來回交通不算休息。<span class="src">PAM P10-2；法規第 43 條</span></li>
+        </ul>
+        <table class="rt"><tr><th>外站算法（交通時間各站不同，自行帶入）</th><th>說明</th></tr>
+            <tr><td>BLK IN ＋ 30 分鐘 ＋ 到飯店交通 ＝ <b>休息開始</b></td><td>公司依各外站的交通時間認定</td></tr>
+            <tr><td>＋ RP ＝ <b>最早離開飯店</b></td><td>RP 查主表</td></tr>
+            <tr><td>＋ 到登機門交通 ＝ <b>最早報到</b></td><td>要含安檢、證照查驗</td></tr>
+            <tr><td>＋ 報到準備 ＝ <b>最早 STD</b></td><td>亞洲 60 分鐘；美國、歐洲、澳紐 70 分鐘 <span class="src">FOM P4-14</span></td></tr>
+        </table>
+
+        <h3 id="r-fdp">2. FDP 怎麼算</h3>
+        <ul>
+            <li><b>開始：</b>報到時間。<span class="src">FOM P4-16</span></li>
+            <li><b>結束：</b>飛機 on blocks 且 engines shut down。若組員須留在機上（等旅客下機除外），則到組員 released 為止。<span class="src">FOM P4-16</span></li>
+        </ul>
+        <table class="rt"><tr><th>情況</th><th>算不算 FDP</th></tr>
+            <tr><td>飛行前緊接的勤務，包括 DHD</td><td><b>算</b>，計入 FDP 上限</td></tr>
+            <tr><td>待命，地點<b>有</b> suitable rest facility（例如在家）</td><td>待命時間<b>不算</b>，FDP 從報到時間起算</td></tr>
+            <tr><td>待命，地點<b>沒有</b> suitable rest facility</td><td><b>算</b>，FDP 從待命開始起算</td></tr>
+            <tr><td>飛行後緊接 DHD</td><td><b>不計入 FDP 上限</b>，但要加進 FDP 來決定後續 RP</td></tr>
+            <tr><td>飛行後緊接其他勤務（非 DHD）</td><td>和 FDP <b>合計不得超過 FDP 上限</b> <span class="src">法規第 38 條之三</span></td></tr>
+        </table>
+        <p class="src" style="margin:0">出處：FOM P4-16、P4-17；法規第 38 條之三、之四</p>
+
+        <h3 id="r-split">3. 途中休息，延長 FDP</h3>
+        <ul>
+            <li>休息必須在 appropriate accommodation，而且連續<b>超過 3 小時</b>。</li>
+            <li><b>第一段起飛前休息：</b>這段時間不算 FDP，但算 DP。</li>
+            <li><b>第一段開始後休息：</b>這段時間仍算 FDP，但 FDP 上限可增加<b>休息時間的一半</b>。例如休息 4 小時，上限加 2 小時。</li>
+            <li>延長後的 FDP（包含途中休息）最多 <b>24 小時</b>。<span class="src">以上 FOM P4-16；法規第 41、42 條</span></li>
+        </ul>
+
+        <h3 id="r-tz">4. 長時差停留後，返回基地</h3>
+        <ul>
+            <li><b>條件：</b>在時差 6 小時以上的地方，停留超過 48 小時。</li>
+            <li><b>限制：</b><span class="red">返回基地後</span>至少 48 小時內，不得派遣飛行任務。</li>
+            <li><b>例外：</b>下一趟飛回原停留地，或飛往與原停留地時差 3 小時內的地方。</li>
+            <li><b>DHD：</b>這 48 小時內可以派，但要先給 DHD 的最低休息。<span class="src">以上 FOM P4-17；法規第 37 條</span></li>
+        </ul>
+
+        <h3 id="r-wocl">5. FDP 碰到 02:00–05:00（Window of Circadian Low）</h3>
+        <table class="rt"><tr><th>情況</th><th>規定</th></tr>
+            <tr><td>連續 2 天</td><td>執勤後至少休 <b>34 小時</b></td></tr>
+            <tr><td>連續 3 天</td><td>執勤後至少休 <b>54 小時</b></td></tr>
+            <tr><td>超過連續 3 天</td><td class="red">不可派遣</td></tr>
+        </table>
+        <ul>
+            <li>每次碰到這個時段的 FDP 後，都休滿 <b>14 小時</b>：可免除上面的 34 和 54 小時，<span class="red">但連續 3 天的上限仍在。</span></li>
+            <li>時間以<b>起飛地當地時間</b>計算。<span class="src">FOM P4-17、P2-20；法規第 37 條之二</span></li>
+        </ul>
+
+        <h3 id="r-tl">6. 執勤時間軸</h3>
+        <img class="tl" src="images/fom-475-timeline.webp" alt="執勤時間軸：休息、交通、DHD、其他勤務、報到準備、飛行、收尾 30 分鐘與 FT、FDP、DP、RP 的範圍" loading="lazy">
+        <p class="src" style="margin:4px 0 0">虛線框是「如有才算」的勤務。圖未按時間比例；交通時間各站不同，自行帶入。</p>
+        <table class="rt"><tr><th>項目</th><th>規定</th><th>依據</th></tr>
+            <tr><td>FT</td><td>飛機為起飛開始移動，到落地後停止。多段飛行時，各段相加</td><td class="src">FOM P2-9；法規第 2 條</td></tr>
+            <tr><td>FDP 開始</td><td>報到時間。飛行前緊接的勤務、DHD 也算，從該勤務報到起算</td><td class="src">FOM P4-16、P4-17；法規第 38 條之三</td></tr>
+            <tr><td>FDP 結束</td><td>BLK IN 且發動機關車。須留在機上時，到組員 released 為止</td><td class="src">FOM P4-16</td></tr>
+            <tr><td>飛行後接其他勤務</td><td>和 FDP 合計，不得超過 FDP 上限</td><td class="src">法規第 38 條之三</td></tr>
+            <tr><td>飛行後接 DHD</td><td>不計入 FDP 上限，但算 DP，也要加進去決定後續 RP</td><td class="src">FOM P4-16、P4-17；法規第 38 條之三</td></tr>
+            <tr><td>收尾 30 分鐘</td><td>算 DP，<b>不算 FDP</b>，用來決定 RP 何時開始。包含下旅客、安全檢查、處理文件；超過 30 分鐘，算到實際完成時間</td><td class="src">FOM P4-16；法規第 43 條</td></tr>
+            <tr><td>RP（基地）</td><td>最後一項勤務結束後開始，到下次報到為止。通勤不算 DP</td><td class="src">FOM P2-6、P4-16；PAM P10-2</td></tr>
+            <tr><td>RP（外站）</td><td>到飯店開始，離開飯店停止。交通時間不算 RP</td><td class="src">PAM P10-2；法規第 43 條</td></tr>
+        </table>
+
+        <h3 id="r-ulr">7. ULR：單一不落地航段 FT 達 16 小時以上</h3>
+        <ul><li>4.8 和 4.7 不同時，<b>以 4.8 為準</b>。同一航線的去程和回程只要有一段超過 16 小時，兩段都適用 ULR。<span class="src">FOM P4-19、P2-19</span></li></ul>
+        <table class="rt"><tr><th>階段</th><th>最低休息</th></tr>
+            <tr><td>任務前（基地）</td><td><b>48 小時</b>，包含 2 個 local nights</td></tr>
+            <tr><td>外站停留</td><td><b>48 小時</b>，至少 2 個 local nights<br>只有臨時突發狀況可縮短，最少仍要 24 小時，含 1 個 local night</td></tr>
+            <tr><td>整個任務結束後</td><td>連續 <b>4 個 local nights</b></td></tr>
+        </table>
+        <p class="src" style="margin:0">出處：FOM P4-19 至 P4-21。Local night＝當地 22:00–08:00 之間連續 8 小時。</p>
+    </div></div>
 </div>
 <script>
 (function () {
-    var SRC = 'images/fom-475-ftl.webp';
-    var view = document.getElementById('ftl-view'), body = document.getElementById('ftl-body'), img = document.getElementById('ftl-img');
-    var scale = 1, MIN = 1, MAX = 5;
-
-    // 以 (cx, cy)（相對於可視區）為中心改變縮放，讓手指下的內容留在原位
-    function setScale(next, cx, cy) {
-        next = Math.max(MIN, Math.min(MAX, next));
-        if (cx == null) { cx = body.clientWidth / 2; cy = body.clientHeight / 2; }
-        var px = (body.scrollLeft + cx) / scale, py = (body.scrollTop + cy) / scale;
-        scale = next;
-        img.style.width = (scale * 100) + '%';
-        body.scrollLeft = px * scale - cx;
-        body.scrollTop = py * scale - cy;
-    }
-    window.ftlZoom = function (f) { setScale(scale * f); };
-    window.ftlFit = function () { setScale(1); body.scrollTop = 0; body.scrollLeft = 0; };
-    window.ftlOpen = function () {
-        if (!img.getAttribute('src')) img.src = SRC;
+    var view = document.getElementById('rules-view'), content = document.getElementById('rules-content');
+    var size = 14;
+    try { size = parseInt(localStorage.getItem('fdpRulesSize'), 10) || 14; } catch (e) {}
+    content.style.fontSize = size + 'px';
+    window.rulesZoom = function (d) {
+        size = Math.max(12, Math.min(20, size + d));
+        content.style.fontSize = size + 'px';
+        try { localStorage.setItem('fdpRulesSize', size); } catch (e) {}
+    };
+    window.rulesOpen = function (anchor) {
         view.hidden = false;
         document.documentElement.style.overflow = 'hidden';
-        scale = 1; img.style.width = '100%'; body.scrollTop = 0; body.scrollLeft = 0;
-        var tip = document.getElementById('ftl-tip'); tip.style.opacity = '1';
-        setTimeout(function () { tip.style.opacity = '0'; }, 2200);
+        var t = anchor && document.getElementById(anchor);
+        document.getElementById('rules-body').scrollTop = t ? t.offsetTop - 10 : 0;
     };
-    window.ftlClose = function () { view.hidden = true; document.documentElement.style.overflow = ''; };
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden) ftlClose(); });
-
-    // 雙指縮放
-    var pinch = null;
-    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
-    body.addEventListener('touchstart', function (e) {
-        if (e.touches.length === 2) {
-            var r = body.getBoundingClientRect();
-            pinch = { d: dist(e.touches), s: scale,
-                cx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left,
-                cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top };
-        }
-    }, { passive: true });
-    body.addEventListener('touchmove', function (e) {
-        if (pinch && e.touches.length === 2) {
-            e.preventDefault();
-            setScale(pinch.s * dist(e.touches) / pinch.d, pinch.cx, pinch.cy);
-        }
-    }, { passive: false });
-    body.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinch = null; });
-
-    // 雙擊：符合寬度 ↔ 2.5 倍（以點擊位置為中心）
-    var lastTap = 0;
-    function toggleAt(x, y) {
-        var r = body.getBoundingClientRect();
-        setScale(scale > 1.05 ? 1 : 2.5, x - r.left, y - r.top);
-    }
-    body.addEventListener('touchend', function (e) {
-        if (e.changedTouches.length !== 1 || e.touches.length) return;
-        var now = Date.now();
-        if (now - lastTap < 300) { e.preventDefault(); var t = e.changedTouches[0]; toggleAt(t.clientX, t.clientY); lastTap = 0; }
-        else lastTap = now;
-    });
-    body.addEventListener('dblclick', function (e) { toggleAt(e.clientX, e.clientY); });
-    // 桌機：Ctrl / ⌘ + 滾輪縮放
-    body.addEventListener('wheel', function (e) {
-        if (!e.ctrlKey && !e.metaKey) return;
+    window.rulesClose = function () { view.hidden = true; document.documentElement.style.overflow = ''; };
+    document.getElementById('rules-nav').addEventListener('click', function (e) {
+        var a = e.target.closest('a'); if (!a) return;
         e.preventDefault();
-        var r = body.getBoundingClientRect();
-        setScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
-    }, { passive: false });
+        var t = document.getElementById(a.getAttribute('href').slice(1));
+        if (t) document.getElementById('rules-body').scrollTo({ top: t.offsetTop - 10, behavior: 'smooth' });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden) rulesClose(); });
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
 // ==========================================
 // 📦 簡報箱 Service Worker - 離線強化版
 // ==========================================
-const CACHE_NAME = 'briefing-v167';
+const CACHE_NAME = 'briefing-v168';
 
 // ⬛ 本機靜態檔案：安裝時強制全部寫入快取
 const LOCAL_FILES = [
@@ -16,7 +16,7 @@ const LOCAL_FILES = [
   './logbook.tailwind.css',
   './logbook-ofp-ocr.js',
   './FDP.html',
-  './images/fom-475-ftl.webp',
+  './images/fom-475-timeline.webp',
   './FIDS.html',
   './wx-decode.html',
   './gate.html',
