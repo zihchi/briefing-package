@@ -97,6 +97,23 @@
         option {
             color: #111827;
         }
+        /* 互動 HOT 表：選取的列與欄畫確認線，交叉格放大框起 */
+        .hx-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; }
+        .hx { border-collapse: separate; border-spacing: 0; font-size: 12px; font-variant-numeric: tabular-nums; min-width: 760px; width: 100%; }
+        .hx th, .hx td { border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 6px 5px; text-align: center; white-space: nowrap; }
+        .hx thead th { background: #f1f5f9; color: #334155; font-weight: 800; font-size: 11px; line-height: 1.25; white-space: normal; vertical-align: bottom; }
+        .hx .hx-t { position: sticky; left: 0; z-index: 2; background: #f8fafc; font-weight: 800; color: #334155; text-align: left; min-width: 96px; white-space: normal; }
+        .hx thead .hx-t { z-index: 3; background: #f1f5f9; }
+        .hx .hx-c { font-weight: 700; color: #475569; }
+        .hx td.g { background: #dcfce7; } .hx td.y { background: #fef9c3; } .hx td.o { background: #ffedd5; }
+        .hx td.x { background: #fecaca; color: #991b1b; font-weight: 800; }
+        .hx td.na { background: #f1f5f9; color: #94a3b8; }
+        .hx tr.sel td, .hx tr.sel th { box-shadow: inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb; }
+        .hx .selc { box-shadow: inset 2px 0 0 #2563eb, inset -2px 0 0 #2563eb; }
+        .hx tr.sel .selc { box-shadow: inset 0 0 0 3px #1d4ed8; }
+        .hx tr.sel td.hit { background: #1d4ed8 !important; color: #fff; font-weight: 900; font-size: 14px; }
+        .hx thead th.selc { background: #dbeafe; color: #1e3a8a; }
+        .hx tr.sel .hx-t { background: #dbeafe; color: #1e3a8a; }
     </style>
 </head>
 <body class="pb-12">
@@ -153,7 +170,7 @@
                 <input type="text" id="icaoInput" placeholder="e.g. RJSS" maxlength="4" class="w-full bg-white border-2 border-blue-400 rounded-xl px-5 py-3 text-gray-800 uppercase font-mono text-lg tracking-widest focus:outline-none focus:ring-4 focus:ring-blue-100 transition shadow-sm">
                 <button id="fetchMetarBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition whitespace-nowrap active:scale-95 text-lg">Load METAR</button>
             </div>
-            <div id="metarAutoInfo" class="hidden mt-4 text-sm leading-relaxed bg-sky-50 border border-sky-200 rounded-xl p-4"></div>
+            <div id="metarAutoInfo" class="hidden mt-4 text-sm leading-relaxed bg-amber-50 border border-amber-200 rounded-xl p-4"></div>
         </div>
 
         <!-- De/Anti-Icing Fluid Selection -->
@@ -165,6 +182,8 @@
                     <span class="text-gray-900 font-black text-xl tracking-wide">De/Anti-Icing Fluid</span>
                 </div>
                 <div class="relative w-full md:w-auto md:min-w-[26rem]">
+                    <input id="fluidSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="🔍 搜尋防冰液（品牌、EG/PG、Table 編號…）" class="w-full mb-2 bg-white border-2 border-blue-300 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-800 outline-none">
+                    <div id="fluidSearchMsg" class="hidden text-xs font-bold mb-2 px-1"></div>
                     <select id="fluidSelect" class="w-full bg-blue-600 hover:bg-blue-700 text-white pl-5 pr-10 py-3 rounded-xl text-sm font-bold shadow-md outline-none cursor-pointer appearance-none transition-colors"></select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-white">
                         <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
@@ -337,6 +356,10 @@
                 <span id="fluidDocArrow" style="transform: rotate(180deg);" class="text-blue-700 font-bold transition-transform duration-300 pr-2">▼</span>
             </div>
             <div id="fluidDocContainer" class="p-6 bg-gray-50 border-t border-blue-100 transition-all duration-300">
+                <div id="hotTableWrap" class="hidden mb-5">
+                    <div class="text-sm font-black text-blue-900 mb-2">📍 互動表：依目前選擇交叉標示 <span class="font-semibold text-gray-500 text-xs">（數值取自下方 FAA 原表，請以原表為準）</span></div>
+                    <div class="hx-wrap" id="hotTableScroll"><table class="hx" id="hotTable"></table></div>
+                </div>
                 <div class="w-full flex justify-center">
                     <img id="fluidGuidelineImage" src="" alt="FAA Holdover Time Table" class="max-w-full rounded-xl shadow-md border border-gray-200">
                 </div>
@@ -512,21 +535,54 @@
             // ---------- Fluid dropdown ----------
             const FLUIDS = {};
             DB.fluids.forEach(f => FLUIDS[f.id] = f);
+            const fluidLabel = f => f.type === 'I' ? `${f.name} (Table ${f.table})`
+                : f.table === 20 ? `Generic Type IV (Table 20)` : `${f.name} [${f.glycol}] (Table ${f.table})`;
             const addGroup = (label, list) => {
+                if (!list.length) return;
                 const g = document.createElement('optgroup');
                 g.label = label;
                 list.forEach(f => {
                     const o = document.createElement('option');
                     o.value = f.id;
-                    o.textContent = f.type === 'I' ? `${f.name} (Table ${f.table})`
-                        : f.table === 20 ? `Generic Type IV (Table 20)` : `${f.name} [${f.glycol}] (Table ${f.table})`;
+                    o.textContent = fluidLabel(f);
                     g.appendChild(o);
                 });
                 fluidSelect.appendChild(g);
             };
-            addGroup('SAE Type I', DB.fluids.filter(f => f.type === 'I'));
-            addGroup('SAE Type IV – Generic', DB.fluids.filter(f => f.table === 20));
-            addGroup('SAE Type IV – Fluid Specific', DB.fluids.filter(f => f.type === 'IV' && f.table !== 20));
+            function buildFluidOptions(list) {
+                fluidSelect.innerHTML = '';
+                addGroup('SAE Type I', list.filter(f => f.type === 'I'));
+                addGroup('SAE Type IV – Generic', list.filter(f => f.table === 20));
+                addGroup('SAE Type IV – Fluid Specific', list.filter(f => f.type === 'IV' && f.table !== 20));
+            }
+            buildFluidOptions(DB.fluids);
+
+            // 🔍 搜尋防冰液：多個關鍵字須全部符合（名稱、Type、EG/PG、Table 編號、表面）
+            const fluidHay = f => [fluidLabel(f), f.name, 'type ' + f.type, f.glycol || '', f.surface || '', 'table ' + f.table, 't' + f.table, String(f.table)].join(' ').toLowerCase();
+            $('fluidSearch').addEventListener('input', () => {
+                const words = $('fluidSearch').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+                const msg = $('fluidSearchMsg');
+                const keep = fluidSelect.value;
+                if (!words.length) {
+                    buildFluidOptions(DB.fluids);
+                    fluidSelect.value = keep;
+                    msg.classList.add('hidden');
+                    return;
+                }
+                const hits = DB.fluids.filter(f => { const h = fluidHay(f); return words.every(w => h.includes(w)); });
+                msg.classList.remove('hidden');
+                if (!hits.length) {
+                    msg.className = 'text-xs font-bold mb-2 px-1 text-red-600';
+                    msg.textContent = '找不到符合的防冰液';
+                    return;   // 保留目前的選擇與清單
+                }
+                buildFluidOptions(hits);
+                msg.className = 'text-xs font-bold mb-2 px-1 text-blue-700';
+                msg.textContent = hits.length === 1 ? `✅ 已選擇：${fluidLabel(hits[0])}` : `找到 ${hits.length} 筆，已選第一筆；可從下拉選單改選`;
+                const next = hits.some(f => f.id === keep) ? keep : hits[0].id;
+                fluidSelect.value = next;
+                if (next !== keep) updateSystem();
+            });
             let savedFluid = null;
             try { savedFluid = localStorage.getItem('hot_fluid'); } catch (e) {}
             fluidSelect.value = (savedFluid && FLUIDS[savedFluid]) ? savedFluid : 't4_33';
@@ -677,7 +733,47 @@
             };
 
             // ---------- Main engine ----------
+            // 互動表的選取狀態（由 updateSystemCore 填入）
+            let hotSel = {};
             function updateSystem() {
+                hotSel = {};
+                updateSystemCore();
+                renderHotTable();
+            }
+            const HX_COLS = { fz_fog: 'Freezing Fog / Mist / Ice Crystals', snow_mix_fz_fog: 'Snow mixed with Freezing Fog', snow_verylight: 'Very Light Snow', snow_light: 'Light Snow', snow_moderate: 'Moderate Snow', fz_drizzle: 'Freezing Drizzle', light_fz_rain: 'Light Freezing Rain', mod_snow_mix_rain: 'Moderate Snow mixed with Rain', rain_cold_wing: 'Rain on Cold-Soaked Wing' };
+            const HX_TINT = { snow_verylight: 'g', snow_light: 'y', snow_moderate: 'o' };
+            function renderHotTable() {
+                const wrap = $('hotTableWrap');
+                const fluid = FLUIDS[fluidSelect.value];
+                if (!fluid || hotSel.mode !== 'std') { wrap.classList.add('hidden'); return; }
+                const isI = fluid.type === 'I';
+                let h = '<thead><tr><th class="hx-t">Outside Air Temperature</th>' + (isI ? '' : '<th>Fluid Conc.</th>');
+                COLS.forEach(c => { h += `<th class="${c === hotSel.col ? 'selc' : ''}">${HX_COLS[c] || c}</th>`; });
+                h += '</tr></thead><tbody>';
+                fluid.bands.forEach(b => {
+                    const concs = isI ? ['100'] : ['100', '75', '50'].filter(c => b.c[c]);
+                    concs.forEach((c, i) => {
+                        const sel = hotSel.band === b && (isI || hotSel.conc === c);
+                        h += `<tr class="${sel ? 'sel' : ''}">`;
+                        if (i === 0) h += `<th class="hx-t" rowspan="${concs.length}">${b.label}</th>`;
+                        if (!isI) h += `<td class="hx-c">${c}/${100 - c}</td>`;
+                        COLS.forEach((col, k) => {
+                            const v = b.c[c][k];
+                            const cls = [v === 'X' ? 'x' : v === null ? 'na' : (HX_TINT[col] || ''), col === hotSel.col ? 'selc' : '', sel && col === hotSel.col ? 'hit' : ''].filter(Boolean).join(' ');
+                            h += `<td class="${cls}">${v === 'X' ? '—' : v === null ? 'N/A' : v.replace('-', ' - ')}</td>`;
+                        });
+                        h += '</tr>';
+                    });
+                });
+                $('hotTable').innerHTML = h + '</tbody>';
+                wrap.classList.remove('hidden');
+                // 交叉格捲進可視範圍（手機橫向捲動）
+                const hit = $('hotTable').querySelector('td.hit') || $('hotTable').querySelector('thead th.selc');
+                const sc = $('hotTableScroll');
+                if (hit) sc.scrollLeft = Math.max(0, hit.offsetLeft - sc.clientWidth / 2 + hit.offsetWidth / 2);
+            }
+
+            function updateSystemCore() {
                 const fluid = FLUIDS[fluidSelect.value];
                 const tempVal = tempSelect.value;
                 const precipVal = precipSelect.value;
@@ -791,8 +887,10 @@
                 }
 
                 // ===== Standard HOT tables =====
+                hotSel.mode = 'std';
                 const lim = lowestLimit(fluid);
                 const band = findBand(fluid.bands, t);
+                if (band && !(lim !== null && t < lim)) hotSel.band = band;
                 if (!band || (lim !== null && t < lim)) {
                     if (!isTypeI) setConcAvailability(['100'], '');
                     calculateSnowIntensity(tempVal);
@@ -813,6 +911,7 @@
                     conc = [...concRadios].find(r => r.checked).value;
                 }
                 const row = band.c[conc];
+                hotSel.conc = conc;
 
                 // Map precipitation to a table column
                 let col = precipVal;
@@ -830,6 +929,7 @@
                     calculateSnowIntensity(tempVal);
                 }
 
+                if (precipVal !== 'other' && COLS.includes(col)) hotSel.col = col;
                 if (precipVal === 'other') return showCaution('Other: no holdover time guidelines exist');
                 if (['rain_cold_wing', 'mod_snow_mix_rain'].includes(precipVal) && t <= 0) {
                     return showCaution('No holdover time guidelines exist for this condition at 0 °C and below');
@@ -888,8 +988,12 @@
                 const P = window.MetarHOT.parse(raw);
                 const map = window.MetarHOT.mapPrecip(P);
                 const rows = [];
-                const row = (label, value, cls = '') => rows.push(`<div class="flex gap-2"><span class="font-bold text-sky-800 whitespace-nowrap">${label}</span><span class="${cls}">${value}</span></div>`);
                 const warn = [];
+                // 說明列不再顯示；無法解析／需手動選擇的項目（紅、橘字）改列為警示
+                const row = (label, value, cls = '') => {
+                    rows.push(label);
+                    if (/text-(red|amber)/.test(cls) && !label.startsWith('觀測時間')) warn.push(`${label}：${value}`);
+                };
 
                 // Observation time / age
                 if (P.time) {
@@ -940,11 +1044,9 @@
                     : `<span class="text-amber-700 font-bold">未自動選取：</span>${map.reason}`);
                 warn.push(...map.warnings);
 
-                $('metarAutoInfo').innerHTML =
-                    `<div class="font-black text-sky-900 mb-2">METAR 自動帶入 · Auto-filled from METAR <span class="font-semibold text-gray-500">（請核對 / please verify）</span></div>` +
-                    rows.join('') +
-                    (warn.length ? `<div class="mt-2 text-amber-800 font-semibold">⚠️ ${warn.join('<br>⚠️ ')}</div>` : '');
-                $('metarAutoInfo').classList.remove('hidden');
+                // 自動帶入的說明不再顯示；只在有警示（例如 METAR 過舊）時顯示警示
+                $('metarAutoInfo').innerHTML = warn.length ? `<div class="text-amber-800 font-semibold">⚠️ ${warn.join('<br>⚠️ ')}</div>` : '';
+                $('metarAutoInfo').classList.toggle('hidden', !warn.length);
                 updateSystem();
             }
 
