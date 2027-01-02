@@ -1,1847 +1,269 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>JX FDP & Rest Calculator v6.3 - Pixel Perfect</title>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
+<title>飛時限制 · FDP & Rest</title>
 <style>
-    /* Robust Base Styling & Virgo-Approved Boundary Control */
-    * { box-sizing: border-box !important; }
-    
-    :root {
-        --jx-navy: #0f172a;
-        --jx-gold: #bfa276;
-        --status-ok: #10b981;
-        --status-warn: #f59e0b;
-        --status-danger: #ef4444;
-        --bg-main: #f8fafc;
-        --color-wocl: #8b5cf6;
-        /* Local = earth tones (本土/大地色) ; UTC = aviation blue (Zulu) */
-        --c-local: #8a5a2b;
-        --c-local-bg: #f6eddd;
-        --c-local-border: #d8bd91;
-        --c-utc: #1d4ed8;
-        --c-utc-bg: #dbeafe;
-        --c-utc-border: #bfdbfe;
-    }
-    .lcl-text { color: var(--c-local); }
-    .utc-text { color: var(--c-utc); }
-    /* Centre all time/number entry and selects */
-    input.ntime, input.nint, .dt-flex-group input[type="date"] { text-align: center; }
-    #baseTz, #restTz { text-align: center; text-align-last: center; }
-    /* In-field L / Z reminder (shown inside the time input) */
-    .dt-flex-group > .ntime-wrap { flex: 1 1 120px; }
-    .ntime-wrap { position: relative; display: flex; min-width: 0; }
-    .ntime-wrap > input.ntime { flex: 1 1 auto; padding-right: 1.85rem; }
-    .in-field-tz { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 0.62rem; font-weight: 900; pointer-events: none; }
-    .tz-badge { user-select: none; }
-    .tz-badge.clickable { cursor: pointer; }
-    .tz-badge.clickable:hover { filter: brightness(0.96); }
-    /* Compliance status bar */
-    .status-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
-    .status-chip.ok   { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
-    .status-chip.bad  { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-    .status-chip.warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
-    .status-chip.na   { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; }
-    
-    body { background-color: var(--bg-main); color: #334155; -webkit-font-smoothing: antialiased; margin: 0; }
-    
-    /* Premium Panel Styling */
-    .panel-card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); overflow: hidden; width: 100%; max-width: 100%; }
-    .panel-header-primary { background-color: var(--jx-navy); color: #ffffff; border-bottom: 3px solid var(--jx-gold); padding: 12px 20px; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; letter-spacing: 0.05em; }
-    .panel-header-secondary { background-color: #334155; color: #ffffff; border-bottom: 3px solid #fbbf24; padding: 12px 20px; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; letter-spacing: 0.05em; }
-    
-    /* Segmented Control (Radio Buttons) */
-    .segmented-control { display: flex; background-color: #f1f5f9; padding: 4px; border-radius: 8px; gap: 4px; width: 100%; }
-    .segmented-control label { flex: 1; text-align: center; cursor: pointer; position: relative; }
-    .segmented-control input { appearance: none; position: absolute; opacity: 0; }
-    .segmented-control span { display: block; padding: 8px 12px; font-size: 0.85rem; font-weight: 700; color: #64748b; border-radius: 6px; transition: all 0.2s ease; white-space: nowrap; }
-    .segmented-control input:checked + span { background-color: #ffffff; color: var(--jx-navy); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    
-    /* Custom Radio Pill Styling */
-    .radio-pill-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; margin-bottom: 12px; }
-    .radio-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background-color: #f8fafc; border: 1px solid #e2e8f0; cursor: pointer; font-size: 0.75rem; font-weight: 800; color: #475569; transition: all 0.2s; letter-spacing: 0.05em; }
-    .radio-pill input[type="radio"] { accent-color: #3b82f6; cursor: pointer; width: 16px; height: 16px; margin:0; }
-    .radio-pill.active-pill { background-color: #fef3c7; border-color: #bfa276; color: #92400e; }
+:root { --navy:#0f172a; --gold:#bfa276; --ink:#1e293b; --mut:#64748b; --line:#e2e8f0; --bg:#f5f6f8; --ok:#047857; --okb:#ecfdf5; --warn:#92400e; --warnb:#fffbeb; --bad:#b91c1c; --badb:#fef2f2; --blue:#1d4ed8;
+  --ft:#c55a11; --fdp:#2f5597; --dp:#7f6000; --rp:#548235; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
 
-    /* Custom Input Styling with strict boundary limits */
-    .time-input-group { display: flex; flex-direction: column; gap: 8px; background-color: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; transition: border-color 0.2s; width: 100%; }
-    .time-input-group:focus-within { border-color: var(--jx-gold); background-color: #ffffff; }
-    
-    input[type="date"], input[type="time"], input[type="text"], input[type="number"], select {
-        background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 1rem; color: #1e293b; font-family: ui-monospace, monospace; outline: none; transition: all 0.2s; width: 100%; max-width: 100%; min-width: 0; appearance: none;
-    }
-    input[type="date"]:focus, input[type="time"]:focus, input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: var(--jx-gold); box-shadow: 0 0 0 2px rgba(191, 162, 118, 0.2); }
-    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    input[type="number"] { -moz-appearance: textfield; }
-    select { background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-position: right 0.7rem center; background-repeat: no-repeat; background-size: 1.4em 1.4em; padding-left: 0.9rem; padding-right: 2.6rem; }
+/* 頂端列 */
+.top { position: sticky; top: 0; z-index: 30; background: rgba(245,246,248,.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.top .wrap { display: flex; align-items: center; gap: 10px; min-height: 58px; }
+.back { flex: none; width: 44px; height: 44px; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: #475569; }
+.top h1 { flex: 1; min-width: 0; font-size: 18px; margin: 0; font-weight: 800; white-space: nowrap; }
+.tz { flex: none; display: flex; background: #e2e8f0; border-radius: 10px; padding: 3px; }
+.tz button { border: 0; background: none; border-radius: 8px; padding: 7px 11px; font-size: 13px; font-weight: 800; color: var(--mut); min-height: 38px; }
+.tz button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
+.tools button, .link { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: #334155; }
+.demo { margin-top: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; font-weight: 700; font-size: 14px; border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.demo button { border: 0; background: #78350f; color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 
-    /* Smart Flex Grouping to prevent overflow */
-    .dt-flex-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; width: 100%; max-width: 100%; }
-    .dt-flex-group > input[type="date"] { flex: 1 1 100%; }
-    .dt-flex-group > input[type="text"] { flex: 1 1 120px; }
-    .dt-flex-group > select.tz-select { flex: 1 1 120px; }
-    
-    /* Read-only Badge */
-    .tz-badge { font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; font-family: ui-monospace, monospace; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid transparent; flex-shrink: 0; }
-    .tz-badge.utc { background-color: var(--c-utc-bg); color: var(--c-utc); border-color: var(--c-utc-border); }
-    .tz-badge.lcl { background-color: var(--c-local-bg); color: var(--c-local); border-color: var(--c-local-border); }
+/* 步驟卡 */
+.step { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 14px; overflow: hidden; scroll-margin-top: calc(70px + env(safe-area-inset-top, 0px)); }
+.step > h2 { margin: 0; padding: 14px 16px 0; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.step > h2 i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-style: normal; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.cols { display: grid; gap: 14px; padding: 12px 16px 16px; }
+@media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; } }
+.cols > div { min-width: 0; }
 
-    /* Checkbox Switches */
-    .toggle-chk { display: flex; align-items: flex-start; cursor: pointer; gap: 12px; padding: 12px; border-radius: 8px; border: 1px solid #f1f5f9; transition: all 0.2s; background-color: #f8fafc; width: 100%; }
-    .toggle-chk:hover { background-color: #f1f5f9; border-color: #e2e8f0; }
-    .toggle-chk input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--jx-gold); cursor: pointer; flex-shrink: 0; margin-top: 2px; }
-    .toggle-content { flex: 1; min-width: 0; }
-    .toggle-title { font-weight: 700; font-size: 0.85rem; color: #1e293b; display: block; word-wrap: break-word; }
-    .toggle-desc { font-size: 0.75rem; color: #64748b; margin-top: 2px; display: block; line-height: 1.3; }
+/* 輸入 */
+.f { display: block; margin-bottom: 12px; }
+.f > span, .lab { display: block; font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+.f small, .hint { font-size: 12.5px; font-weight: 500; color: var(--mut); }
+.in { width: 100%; height: 48px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 0 12px; font-size: 17px; font-weight: 700; min-width: 0; }
+.in:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29,78,216,.15); }
+.in.err { border-color: #dc2626; background: var(--badb); }
+.in::placeholder { color: #b6c0cd; font-weight: 500; }
+input.in.t { text-align: center; font-variant-numeric: tabular-nums; }
+select.in { appearance: none; -webkit-appearance: none; padding-right: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center; text-overflow: ellipsis; }
+input[type=date].in { -webkit-appearance: none; appearance: none; text-align: left; }
+.two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; }
+.unit { position: relative; display: block; }
+.unit .in { padding-right: 44px; }
+.unit b { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--mut); pointer-events: none; }
+.seg { display: flex; background: #eef1f5; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 8px; min-height: 42px; padding: 6px 4px; font-size: 14px; font-weight: 700; color: var(--mut); line-height: 1.25; }
+.seg button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+.chk { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.chk input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+.ask { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.ask .seg { background: #e9e5fb; margin-bottom: 4px; }
+details.sp { border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; }
+details.sp summary { padding: 11px 12px; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
+details.sp summary em { font-style: normal; background: var(--blue); color: #fff; border-radius: 999px; font-size: 12px; padding: 1px 8px; margin-left: 6px; }
+details.sp .bd { padding: 0 12px 12px; }
 
-    /* Results Dashboard */
-    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 24px; width: 100%; }
-    .dash-card { background-color: #ffffff; border-radius: 12px; padding: 16px; border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1; position: relative; transition: all 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-    .dash-card.ok { border-left-color: var(--status-ok); }
-    .dash-card.violation { background-color: #fef2f2; border-color: #fecaca; border-left-color: var(--status-danger); }
-    .dash-title { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 8px; line-height: 1.2; }
-    .dash-val { font-size: 1.75rem; font-weight: 800; font-family: ui-monospace, monospace; color: var(--jx-navy); line-height: 1; }
-    .dash-card.violation .dash-val { color: #b91c1c; }
-    .dash-sub { font-size: 0.75rem; font-weight: 700; color: #64748b; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; }
-    .dash-card.violation .dash-sub { color: #dc2626; }
+/* 步驟 1 */
+.crew { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.crew button { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; text-align: center; }
+.crew b { display: block; font-size: 22px; line-height: 1.2; }
+.crew span { font-size: 14px; font-weight: 700; color: var(--mut); }
+.crew button.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+.crew button.on span { color: var(--gold); }
+.lim { display: block; width: 100%; text-align: left; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; padding: 0; overflow: hidden; }
+.lim .g { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.lim .g > div { padding: 11px 4px 9px; }
+.lim .k { font-size: 13px; font-weight: 700; color: #475569; }
+.lim .v { font-size: 27px; font-weight: 800; line-height: 1.15; }
+.lim .more { background: var(--navy); color: var(--gold); text-align: center; font-size: 14px; font-weight: 700; padding: 9px; }
+.cft { background: #fdeee4; } .cfd { background: #dde6f4; } .crp { background: #e8f3e2; }
 
-    /* Timeline Canvas */
-    .timeline-container { position: relative; height: 120px; background-color: #f8fafc; border-top: 2px solid #cbd5e1; margin-top: 20px; border-radius: 0 0 8px 8px; width: 100%; overflow: hidden; }
-    .block { position: absolute; height: 28px; line-height: 28px; text-align: center; color: #ffffff; font-size: 11px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-    
-    .bg-fdp { background-color: #10b981; top: 12px; z-index: 5; }
-    .bg-mfdp { background: repeating-linear-gradient(45deg, #93c5fd, #93c5fd 8px, #3b82f6 8px, #3b82f6 16px); top: 45px; opacity: 0.8; }
-    .bg-dhd { background: repeating-linear-gradient(-45deg, #e2e8f0, #e2e8f0 5px, #94a3b8 5px, #94a3b8 10px); color: #334155; top: 12px; opacity: 0.9; z-index: 4; border: 1px solid #cbd5e1; } 
-    .bg-ext { background: repeating-linear-gradient(45deg, #ddd6fe, #ddd6fe 8px, #8b5cf6 8px, #8b5cf6 16px); top: 45px; opacity: 0.9; z-index: 1; }
-    .bg-rest-req { background: repeating-linear-gradient(45deg, #fde68a, #fde68a 8px, #f59e0b 8px, #f59e0b 16px); color: #78350f; top: 45px; opacity: 0.9; }
-    .bg-rest-act { background-color: #475569; top: 12px; z-index: 5; }
-    
-    .bg-wocl { background: linear-gradient(180deg, rgba(139, 92, 246, 0.05) 0%, rgba(139, 92, 246, 0.2) 100%); border-left: 1px dashed #a855f7; border-right: 1px dashed #a855f7; top: 0; height: 100%; z-index: 1; pointer-events: none; }
-    .wocl-label { position: absolute; bottom: 4px; font-size: 9px; color: #7e22ce; font-weight: bold; transform: translateX(4px); }
-    .violation { background-color: #ef4444 !important; color: #ffffff !important; }
-    .tick { position: absolute; top: 0; height: 100%; border-left: 1px dashed #94a3b8; pointer-events: none; z-index: 1; }
-    .tick-label { position: absolute; top: 78px; transform: translateX(-50%); font-size: 10px; background-color: rgba(255,255,255,0.95); padding: 2px 4px; border: 1px solid #cbd5e1; border-radius: 4px; color: #475569; text-align: center; z-index: 4; white-space: pre-line; line-height: 1.1; font-family: ui-monospace, monospace; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+/* 航段 */
+.leg { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; }
+.leg .hd { font-size: 13.5px; font-weight: 800; color: #475569; margin-bottom: 6px; }
+.ta { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 0; font-size: 13px; font-weight: 700; color: var(--mut); }
+.ta .in { width: 84px; height: 40px; font-size: 15px; }
+.nseg { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 22px; font-weight: 700; line-height: 1; }
+.stepper button:disabled { opacity: .35; }
+.stepper b { min-width: 34px; text-align: center; font-size: 19px; }
 
-    .hide-initially { display: none !important; }
-    
-    /* Helper classes for dual-language layout */
-    .bilingual-label { display: block; line-height: 1.2; }
-    .bilingual-label .en { font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
-    .bilingual-label .zh { font-size: 0.8rem; font-weight: 700; color: #334155; margin-top: 2px; }
+/* 答案 */
+.ans { border-radius: 14px; padding: 14px; background: #f1f5f9; border: 1px solid var(--line); }
+.ans.ok { background: var(--okb); border-color: #a7f3d0; }
+.ans.bad { background: var(--badb); border-color: #fecaca; }
+.ans.warn { background: var(--warnb); border-color: #fde68a; }
+.ans .q { font-size: 14px; font-weight: 700; color: #475569; }
+.ans .a { font-size: 29px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.ans .a small { font-size: 15px; font-weight: 700; }
+.ans.ok .a { color: var(--ok); } .ans.bad .a { color: var(--bad); } .ans.warn .a { color: var(--warn); }
+.ans .b { font-size: 14px; font-weight: 600; color: #475569; font-variant-numeric: tabular-nums; }
+.ans .wait { color: var(--mut); font-weight: 600; font-size: 15px; }
+.rows { margin-top: 10px; border-top: 1px solid rgba(15,23,42,.1); }
+.rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(15,23,42,.07); font-size: 14px; }
+.rows > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.rows span { color: #475569; font-weight: 600; }
+.rows b { text-align: right; font-variant-numeric: tabular-nums; }
+.rows b small { display: block; font-weight: 600; color: var(--mut); }
+.msg { margin-top: 8px; border-radius: 10px; padding: 9px 11px; font-size: 14px; font-weight: 600; }
+.msg.bad { background: #fee2e2; color: #991b1b; } .msg.warn { background: #fef3c7; color: #78350f; }
+
+/* 時間軸（依執勤時間軸圖） */
+.tlw { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 6px 0 14px; }
+.tl { display: grid; row-gap: 9px; width: max-content; min-width: 100%; padding-right: 46px; font-size: 13px; font-weight: 700; }
+.tl .l { grid-column: 1; position: sticky; left: 0; z-index: 3; background: #fff; display: flex; align-items: center; justify-content: flex-end; text-align: right; padding: 0 8px; line-height: 1.25; }
+.tl .m { align-self: end; justify-self: start; transform: translateX(-50%); text-align: center; line-height: 1.3; white-space: nowrap; padding-bottom: 12px; position: relative; }
+.tl .m::after { content: '▼'; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); font-size: 9px; color: #334155; }
+.tl .m b { display: block; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tl .m small { display: block; font-size: 11px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+.tl .s { min-height: 50px; border: 1.5px solid #334155; margin-left: -1.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.25; background: #fff; padding: 3px; }
+.tl .s small { font-size: 11px; font-weight: 600; color: #475569; }
+.tl .s.prep { background: #dbe2f4; } .tl .s.fly { background: #f9e2d5; } .tl .s.close { background: #fff0c9; } .tl .s.opt { background: #ededed; border-style: dashed; } .tl .s.rest { background: #e2efd9; }
+.tl .bar { min-height: 32px; color: #fff; display: flex; align-items: center; padding: 3px 10px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.tl .bar span { position: sticky; left: 90px; }
+.tl .vl { border-left: 1px dotted #a3adba; width: 0; }
+
+/* 底部結論 */
+.sum { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--navy); color: #fff; padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+.sum .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.sum button { border: 0; background: none; color: #fff; padding: 4px 2px; text-align: center; border-radius: 8px; min-width: 0; }
+.sum span { display: block; font-size: 12px; font-weight: 600; color: #b9c4d4; white-space: nowrap; }
+.sum b { display: block; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 26px; }
+.sum .bad b { color: #fca5a5; } .sum .ok b { color: #86efac; } .sum .warn b { color: #fcd34d; }
+
+/* 全螢幕說明 */
+.sheet { position: fixed; inset: 0; z-index: 9990; background: #fff; display: flex; flex-direction: column; }
+.sheet header { display: flex; align-items: center; gap: 10px; background: var(--navy); color: #fff; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px; }
+.sheet header b { flex: 1; font-size: 17px; }
+.sheet header button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 18px; font-weight: 700; }
+.sheet .bd { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.sheet .in2 { max-width: 760px; margin: 0 auto; }
+.sheet h3 { font-size: 18px; margin: 26px 0 8px; }
+.sheet h3:first-child { margin-top: 0; }
+.ex { border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+.ex b.t { font-size: 17px; } .ex .big { float: right; font-size: 24px; font-weight: 800; margin-left: 10px; line-height: 1.2; }
+.ex p { margin: 4px 0 0; font-size: 15px; }
+.rt2 { width: 100%; border-collapse: collapse; font-size: 16px; }
+.rt2 th, .rt2 td { border: 1px solid #cbd5e1; padding: 9px 12px; text-align: left; } .rt2 th { background: #f1f5f9; font-size: 14px; } .rt2 tr.on td { background: #d1fae5; font-weight: 800; }
+.sheet li { margin: 7px 0; } .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet .full { width: 100%; margin-top: 24px; min-height: 50px; border: 0; border-radius: 12px; background: var(--navy); color: var(--gold); font-weight: 700; font-size: 16px; }
 </style>
 </head>
-<body class="p-4 md:p-6 lg:p-8">   
-<div class="max-w-[1400px] mx-auto space-y-6">
-    
-    <!-- Premium Header (iOS Optimized Style) -->
-    <header class="bg-white/50 backdrop-blur-sm rounded-xl px-2 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b-2 border-slate-200/60 mb-2">
-        
-        <!-- 內容區：返回按鈕與標題 -->
-        <div class="w-full md:w-auto flex items-center gap-4 md:gap-5">
-            
-            <!-- 返回按鈕 (圖片樣式) -->
-            <a href="index.html" class="w-11 h-11 bg-[#f4f6f8] rounded-[10px] flex items-center justify-center text-[#475569] hover:bg-[#e2e8f0] active:scale-95 transition-all shrink-0 border border-slate-100" title="返回簡報箱">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-            </a>
-            
-            <!-- 標題與圖示 -->
-            <div class="flex items-center gap-3 md:gap-4">
-                <!-- 飛機圖示 (圖片樣式藍色) -->
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3182ce" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                    <path d="M2 22h20"/>
-                    <path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12l5-5 1.5-1.5a2.5 2.5 0 0 1 3.53 3.53L16.5 10.5 12.5 15l-1.5 1.5a2 2 0 0 1-2.83 0l-1.8-1.8Z"/>
-                </svg>
-                
-                <div class="flex flex-col justify-center">
-                    <h1 class="text-[1.35rem] md:text-[1.5rem] leading-tight font-extrabold text-[#2a3441] tracking-wide flex items-center flex-wrap gap-2">
-                        FDP & Rest Analyzer
-                        <span class="text-[0.65rem] align-middle bg-[#bfa276] text-[#0f172a] px-2 py-0.5 rounded font-black uppercase tracking-wider whitespace-nowrap shadow-sm">FOM 4.7.5</span>
-                    </h1>
-                    <p class="text-slate-500 text-[0.72rem] font-bold tracking-[0.04em] font-mono mt-0.5">FOM R19-TR02（2026/12/31）· CAR 07-02A（113/12/27）</p>
-                </div>
-            </div>
-            
-        </div>
+<body>
+<div class="top"><div class="wrap">
+    <a class="back" href="index.html" title="返回簡報箱" aria-label="返回簡報箱"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+    <h1>飛時限制</h1>
+    <div class="tz" role="group" aria-label="時間顯示方式"><button type="button" data-set="tz" data-v="L">當地時間</button><button type="button" data-set="tz" data-v="Z">UTC</button></div>
+</div></div>
 
-        <!-- 4.7.5 規定速查：全螢幕閱讀（依飛時整理文件） -->
-        <button type="button" onclick="rulesOpen()" class="w-full md:w-auto flex items-center justify-center gap-2 bg-[#0f172a] text-[#bfa276] font-bold text-[0.85rem] px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition-all shrink-0">
-            <i class="fas fa-book-open"></i> 規定速查 (4.7.5)
-        </button>
-    </header>
-
-    <!-- Main Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-        
-        <!-- LEFT COLUMN: Inputs (Phase 1 & Phase 2) -->
-        <div class="lg:col-span-5 space-y-6">
-            
-            <!-- STEP 1: FDP Start & Base TZ -->
-            <div class="panel-card">
-                <div class="panel-header-primary">
-                    <i class="fas fa-flag-checkered mr-2 text-[#bfa276]"></i>
-                    Step 1: FDP Start &amp; Base TZ 第一步：報到與基準時區
-                </div>
-                <div class="p-5 space-y-4">
-                    <div class="w-full">
-                        <div class="bilingual-label mb-2 text-purple-700">
-                            <span class="en text-purple-600">Base TZ (Local)</span>
-                            <span class="zh">基準時區（當地）</span>
-                        </div>
-                        <select id="baseTz" onchange="reprocessLocalFields()" class="!w-full sm:!w-auto sm:!min-w-[140px] border-purple-300 bg-purple-50 text-purple-700 font-bold !rounded-lg"></select>
-                    </div>
-                    <div class="time-input-group border-l-4 border-l-[#10b981]">
-                        <div class="flex justify-between items-start sm:items-center gap-2">
-                            <div class="bilingual-label">
-                                <span class="en text-[#10b981]">FDP Start Time (Local)</span>
-                                <span class="zh">報到 / FDP 開始（當地）</span>
-                            </div>
-                            <span id="badge_report" class="tz-badge">--:--</span>
-                        </div>
-                        <div class="dt-flex-group">
-                            <input type="date" id="date_report" onchange="processTimeChange('report')">
-                            <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_report" class="ntime" onchange="processTimeChange('report')">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PHASE 1: FDP CALCULATION -->
-            <div class="panel-card">
-                <div class="panel-header-primary">
-                    <i class="fas fa-plane-departure mr-2 text-[#bfa276]"></i> 
-                    Phase 1: FDP Calculation 第一階段：飛時計算
-                </div>
-                <div class="p-5 space-y-5">
-                    
-                    <!-- Dispatch & Crew -->
-                    <div class="w-full">
-                        <div class="bilingual-label mb-2">
-                            <span class="en">Crew Number</span>
-                            <span class="zh">派遣人數</span>
-                        </div>
-                        <div class="segmented-control">
-                            <label><input type="radio" name="crew" value="2" checked onchange="updateUI(); safeCalculate()"><span>2 · 標準</span></label>
-                            <label><input type="radio" name="crew" value="3" onchange="updateUI(); safeCalculate()"><span>3 · 加強</span></label>
-                            <label><input type="radio" name="crew" value="4" onchange="updateUI(); safeCalculate()"><span>4 · 雙飛</span></label>
-                        </div>
-                    </div>
-
-                    <!-- Total Block Time (per-sector sum OR direct) -->
-                    <div class="w-full">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                            <div class="bilingual-label">
-                                <span class="en">Total Block Time</span>
-                                <span class="zh">總輪檔時間</span>
-                            </div>
-                            <div class="segmented-control sm:!w-auto">
-                                <label><input type="radio" name="btMode" value="sector" checked onchange="switchBtMode()"><span>分段 Sector</span></label>
-                                <label><input type="radio" name="btMode" value="direct" onchange="switchBtMode()"><span>總共 Total</span></label>
-                            </div>
-                        </div>
-
-                        <!-- Sector mode -->
-                        <div id="btSectorMode" class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
-                            <div id="sectorRows" class="space-y-2">
-                                <div class="sector-row flex items-center gap-2" data-idx="1">
-                                    <span class="text-xs font-extrabold text-slate-500 uppercase w-[70px] shrink-0">Sector 1</span>
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" value="03:45" class="sector-input ntime font-bold text-center bg-white flex-1" onchange="recalcSectors()">
-                                </div>
-                                <div class="sector-row flex items-center gap-2" data-idx="2">
-                                    <span class="text-xs font-extrabold text-slate-500 uppercase w-[70px] shrink-0">Sector 2</span>
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" value="03:45" class="sector-input ntime font-bold text-center bg-white flex-1" onchange="recalcSectors()">
-                                </div>
-                                <div class="sector-row flex items-center gap-2 hide-initially" data-idx="3">
-                                    <span class="text-xs font-extrabold text-slate-500 uppercase w-[70px] shrink-0">Sector 3</span>
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" value="00:00" class="sector-input ntime font-bold text-center bg-white flex-1" onchange="recalcSectors()">
-                                </div>
-                                <div class="sector-row flex items-center gap-2 hide-initially" data-idx="4">
-                                    <span class="text-xs font-extrabold text-slate-500 uppercase w-[70px] shrink-0">Sector 4</span>
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" value="00:00" class="sector-input ntime font-bold text-center bg-white flex-1" onchange="recalcSectors()">
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 pt-1">
-                                <button type="button" id="addSectorBtn" onclick="addSector()" class="text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-3 py-1.5 hover:bg-blue-100 transition-all">+ Add Sector 增加航段</button>
-                                <button type="button" id="removeSectorBtn" onclick="removeSector()" class="hide-initially text-xs font-extrabold text-slate-600 bg-slate-100 border border-slate-300 rounded-md px-3 py-1.5 hover:bg-slate-200 transition-all">− 移除</button>
-                            </div>
-                            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
-                                <span class="text-xs font-extrabold text-slate-500 uppercase">Total 總計</span>
-                                <span id="sectorTotal" class="text-lg font-extrabold font-mono text-[#0f172a]">--:--</span>
-                            </div>
-                        </div>
-
-                        <!-- Direct mode -->
-                        <div id="btDirectMode" class="hide-initially">
-                            <input type="text" inputmode="numeric" placeholder="HH:MM" id="btDirectInput" value="07:30" onchange="syncDirectBt()" class="ntime font-bold text-center bg-slate-50 w-full">
-                        </div>
-
-                        <!-- Canonical value consumed by the calculator -->
-                        <input type="hidden" id="flightTime" value="07:30">
-                    </div>
-
-                    <div id="class1Box" class="hide-initially w-full">
-                        <div class="bilingual-label mb-2">
-                            <span class="en">Rest Facility</span>
-                            <span class="zh">休息設施</span>
-                        </div>
-                        <div class="segmented-control">
-                            <label><input type="radio" name="class1" value="yes" checked onchange="safeCalculate()"><span>Class 1 (Yes)</span></label>
-                            <label><input type="radio" name="class1" value="no" onchange="safeCalculate()"><span>None/Other</span></label>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 pt-2 border-t border-slate-200">
-                        <label class="toggle-chk hide-initially border-[#e9d5ff] bg-[#faf5ff]" id="picDiscretionBox">
-                            <input type="checkbox" id="picDiscretion" onchange="safeCalculate()">
-                            <div class="toggle-content">
-                                <span class="toggle-title text-purple-800">不可抗力轉降 · PIC 核准（FDP +2h）②</span>
-                                <span class="toggle-desc text-purple-600">僅限天災等不可抗力造成轉降；24 小時內 FT 仍不得超過 16</span>
-                            </div>
-                        </label>
-                    </div>
-
-                    <!-- 適用限制（依組員編制，對照 4.7.5 主表；目前 FT 對應的 RP 列會標示） -->
-                    <div id="crewRules" class="rounded-xl border border-slate-200 bg-white overflow-hidden text-sm"></div>
-                    <ul class="text-[0.72rem] text-slate-500 font-semibold leading-relaxed list-disc pl-5 space-y-0.5">
-                        <li>FDP 從報到起算；飛行前緊接的勤務（含 DHD）從該勤務報到起算。</li>
-                        <li>待命地點沒有 suitable rest facility：FDP 從待命開始起算。</li>
-                        <li>FDP 結束＝BLK IN 且關車（須留在機上時到 released）；收尾 30 分鐘不算 FDP。</li>
-                    </ul>
-
-                    <hr class="border-slate-200">
-
-                    <!-- AUTO Max FDP Result (computed from Start Time) -->
-                    <div id="mfdpResult" class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                        <div class="flex items-center justify-between gap-2 mb-3">
-                            <div class="bilingual-label">
-                                <span class="en text-slate-600">Max FDP (Auto)</span>
-                                <span class="zh text-[#0f172a]">最大飛勤上限（自動計算）</span>
-                            </div>
-                            <i class="fas fa-wand-magic-sparkles text-[#bfa276]"></i>
-                        </div>
-                        <div class="space-y-3">
-                            <div class="bg-white rounded-lg p-3 border border-slate-200 flex items-center justify-between gap-2">
-                                <span class="text-[0.65rem] font-extrabold text-slate-500 uppercase tracking-wide">Duration 時長</span>
-                                <span id="mfdpDur" class="text-2xl font-extrabold font-mono text-[#0f172a] leading-none">--:--</span>
-                            </div>
-                            <div class="bg-white rounded-lg p-3 border border-slate-200 min-w-0">
-                                <div class="text-[0.65rem] font-extrabold text-slate-500 uppercase tracking-wide mb-1.5">Latest End 最晚結束</div>
-                                <div id="mfdpEnd" class="font-mono break-words">--</div>
-                            </div>
-                        </div>
-                        <p id="mfdpHint" class="hidden text-[0.7rem] text-[#8a5a2b] font-bold mt-2"></p>
-                    </div>
-
-                    <hr class="border-slate-200">
-
-                    <!-- In-Flight Rest (Accommodation) -->
-                    <div>
-                        <label class="toggle-chk mb-3 bg-white border border-[#3b82f6]">
-                            <input type="checkbox" id="hasRestAcc" onchange="toggleRestAcc()">
-                            <div class="toggle-content">
-                                <span class="toggle-title text-[#1e40af] uppercase text-xs tracking-wide">REST IN APPROPRIATE ACCOMMODATION</span>
-                                <span class="toggle-desc text-blue-600">值勤期間於適當的場所休息</span>
-                            </div>
-                        </label>
-
-                        <div id="restAccBox" class="hide-initially space-y-4 p-4 bg-[#f0fdf4] rounded-lg border border-[#a7f3d0] w-full">
-                            <div class="w-full">
-                                <div class="bilingual-label mb-2">
-                                    <span class="en text-emerald-800">Rest Duration <span class="text-[0.75rem] text-emerald-700 tracking-normal">(休息時長)</span></span>
-                                </div>
-                                <div class="flex items-center gap-2 w-full">
-                                    <input type="text" inputmode="numeric" id="restDurHour" value="3" onchange="safeCalculate()" class="nint border-[#a7f3d0] font-bold text-slate-700 text-center flex-1">
-                                    <span class="font-bold text-slate-800 text-sm">hr</span>
-                                    <input type="text" inputmode="numeric" id="restDurMinute" value="0" onchange="safeCalculate()" class="nint border-[#a7f3d0] font-bold text-slate-700 text-center flex-1">
-                                    <span class="font-bold text-slate-800 text-sm">min</span>
-                                </div>
-                            </div>
-                            
-                            <div id="restLogicOptions" class="hide-initially">
-                                <div class="bilingual-label mb-2">
-                                    <span class="en text-emerald-800">Scenario Type</span>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-4 mt-1">
-                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-600 font-bold uppercase">
-                                        <input type="radio" name="restScenario" value="not_start" checked onchange="safeCalculate()" class="accent-emerald-500 w-4 h-4 cursor-pointer">
-                                        First Sector NOT Start
-                                    </label>
-                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-600 font-bold uppercase">
-                                        <input type="radio" name="restScenario" value="start" onchange="safeCalculate()" class="accent-emerald-500 w-4 h-4 cursor-pointer">
-                                        First Sector Start
-                                    </label>
-                                </div>
-                                <p id="restNote" class="text-xs text-emerald-700 font-bold mt-3 break-words"></p>
-                            </div>
-                            
-                            <p id="restWarning" class="text-xs text-[#dc2626] font-bold hide-initially mt-3 flex items-center gap-1 break-words">
-                                <span>🚫</span> 休息時長需 > 3小時 (180min) 才能適用延長規則。
-                            </p>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- PHASE 2: LATEST PUSHBACK -->
-            <div class="panel-card">
-                <div class="panel-header-primary" style="background-color:#3f3f46;border-bottom-color:#bfa276;">
-                    <i class="fas fa-backward mr-2 text-[#bfa276]"></i>
-                    Phase 2: Latest Pushback 第二階段：最晚後推時間
-                </div>
-                <div class="p-5 space-y-4">
-                    <label class="toggle-chk border-[#bfa276] bg-[#faf7f0]">
-                        <input type="checkbox" id="enableP2" onchange="toggleP2()">
-                        <div class="toggle-content">
-                            <span class="toggle-title text-[#8a5a2b]">Calculate Latest Pushback</span>
-                            <span class="toggle-desc text-[#a06a32]">我要回推最晚後推時間（開啟後輸入各航段時長）</span>
-                        </div>
-                    </label>
-
-                    <div id="p2Body" class="hide-initially space-y-4">
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        每段可用 <span class="utc-text font-bold">OOOI（一律 UTC/Z）</span>、<span class="lcl-text font-bold">Taxi/Trip 時長</span> 或直接輸入 <span class="font-bold text-slate-700">Duration</span>（互相回填），
-                        加總各段時長與轉場後，自 Max FDP 最晚結束回推第一段最晚後推。
-                        <span class="block mt-1 text-[0.7rem] text-slate-400">報到／休息用當地時間；OOOI 與回推時刻表用 UTC。</span>
-                    </p>
-
-                    <div id="p2Sectors" class="space-y-3"></div>
-
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="p2AddBtn" onclick="addP2Sector()" class="text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-3 py-1.5 hover:bg-blue-100 transition-all">+ Add Sector 增加航段</button>
-                        <button type="button" id="p2RemoveBtn" onclick="removeP2Sector()" class="hide-initially text-xs font-extrabold text-slate-600 bg-slate-100 border border-slate-300 rounded-md px-3 py-1.5 hover:bg-slate-200 transition-all">− 移除</button>
-                        <button type="button" onclick="clearP2()" class="ml-auto text-xs font-extrabold text-[#b91c1c] bg-red-50 border border-red-200 rounded-md px-3 py-1.5 hover:bg-red-100 transition-all"><i class="fas fa-eraser mr-1"></i>清空 Clear</button>
-                    </div>
-
-                    <label class="toggle-chk border-[#fde68a] bg-[#fffbeb]">
-                        <input type="checkbox" id="p2Diverted" onchange="safeCalculate()">
-                        <div class="toggle-content">
-                            <span class="toggle-title text-amber-800">Diverted 改航</span>
-                            <span class="toggle-desc text-amber-700">因天候/不可抗力改航時，單一 FDP 航段上限由 4 放寬為 6（FOM 4.7.5 D）</span>
-                        </div>
-                    </label>
-                    <p id="p2SectorWarn" class="hidden text-xs text-[#b91c1c] font-bold"></p>
-
-                    <!-- Results -->
-                    <div id="p2Result" class="rounded-xl border border-[#e9d5ff] bg-[#faf5ff] p-4 space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[0.65rem] font-extrabold text-slate-500 uppercase tracking-wide">Total Trip 全程時長 (含轉場)</span>
-                            <span id="p2Total" class="text-lg font-extrabold font-mono text-[#0f172a]">--:--</span>
-                        </div>
-                        <div class="border-t border-slate-200 pt-3">
-                            <div class="text-[0.65rem] font-extrabold text-slate-500 uppercase tracking-wide mb-1.5">Latest Pushback 最晚後推 (Sector 1 OUT)</div>
-                            <div id="p2Pushback" class="font-mono break-words text-slate-400">輸入航段時長後計算</div>
-                        </div>
-                        <div id="p2Schedule" class="hidden border-t border-slate-200 pt-3 space-y-1"></div>
-                        <div id="p2TimelineWrap" class="hidden border-t border-slate-200 pt-3">
-                            <div class="text-[0.65rem] font-extrabold text-slate-500 uppercase mb-2">回推時間軸 Latest Pushback Timeline</div>
-                            <div id="p2Timeline" style="position:relative;height:135px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;"></div>
-                        </div>
-                        <p id="p2Warn" class="hidden text-xs text-[#dc2626] font-bold"></p>
-                    </div>
-                    </div><!-- /#p2Body -->
-                </div>
-            </div>
-
-            <!-- PHASE 3: REST MANAGEMENT -->
-            <div class="panel-card">
-                <div class="panel-header-secondary">
-                    <i class="fas fa-bed mr-2 text-[#fbbf24]"></i>
-                    Phase 3: Rest Management 第三階段：休時管理
-                </div>
-                <div class="p-5 space-y-5">
-
-                    <!-- Master Toggle: enable rest calculation -->
-                    <label class="toggle-chk border-[#fde68a] bg-[#fffbeb]">
-                        <input type="checkbox" id="enableRest" onchange="toggleRestCalc()">
-                        <div class="toggle-content">
-                            <span class="toggle-title text-amber-800">Calculate Rest Time</span>
-                            <span class="toggle-desc text-amber-700">我要計算休息時間（開啟後輸入任務結束與休息地點）</span>
-                        </div>
-                    </label>
-
-                    <div id="restBody" class="hide-initially space-y-5">
-
-                    <!-- Rest-location Local TZ (may differ from base on outstation) -->
-                    <div class="w-full">
-                        <div class="bilingual-label mb-2 text-[#8a5a2b]">
-                            <span class="en" style="color:var(--c-local)">Rest Location TZ (Local)</span>
-                            <span class="zh">休息地當地時區（預設台灣 UTC+8）</span>
-                        </div>
-                        <select id="restTz" onchange="onRestTzChange()" class="!w-full sm:!w-auto sm:!min-w-[140px] font-bold !rounded-lg" style="border-color:var(--c-local-border);background:var(--c-local-bg);color:var(--c-local)"></select>
-                    </div>
-
-                    <!-- FDP Start reference (from Step 1) -->
-                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                        <div class="text-[0.65rem] font-extrabold text-emerald-700 uppercase mb-1">FDP Start（Step 1）</div>
-                        <div id="fdpStartDisp" class="font-mono text-sm break-words text-slate-400">--</div>
-                    </div>
-
-                    <!-- Block In Time (UTC / Zulu) -->
-                    <div class="time-input-group border-l-4 border-l-[#1d4ed8]">
-                        <div class="flex justify-between items-start sm:items-center gap-2">
-                            <div class="bilingual-label">
-                                <span class="en utc-text">Block In Time (UTC Z)</span>
-                                <span class="zh">最後落地關車（Zulu）</span>
-                            </div>
-                            <span id="badge_blockIn" class="tz-badge">--:--</span>
-                        </div>
-                        <div class="dt-flex-group">
-                            <input type="date" id="date_blockIn" onchange="processTimeChange('blockIn')">
-                            <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_blockIn" class="ntime" onchange="processTimeChange('blockIn')">
-                        </div>
-                    </div>
-
-                    <!-- Location Selection -->
-                    <div>
-                        <div class="bilingual-label mb-2">
-                            <span class="en">Rest Location</span>
-                            <span class="zh">休息地點</span>
-                        </div>
-                        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                            <button id="modeHomeBtn" class="flex-1 py-2 px-1 rounded-md text-sm font-bold bg-white text-[#0f172a] shadow transition-all" onclick="setLocation('home')">Home Base (基地)</button>
-                            <button id="modeOutBtn" class="flex-1 py-2 px-1 rounded-md text-sm font-bold text-slate-500 hover:text-slate-700 transition-all" onclick="setLocation('outstation')">Outstation (外站)</button>
-                        </div>
-                    </div>
-
-                    <!-- WOCL consecutive-day rest requirement (FOM 4-17 f) -->
-                    <div class="rounded-lg border border-[#e9d5ff] bg-[#faf5ff] p-3">
-                        <div class="bilingual-label mb-2">
-                            <span class="en text-purple-700">WOCL Consecutive Days</span>
-                            <span class="zh">連續觸及夜間生理低點 (WOCL) 天數</span>
-                        </div>
-                        <div class="segmented-control">
-                            <label><input type="radio" name="woclDays" value="0" checked onchange="safeCalculate()"><span>無/單日</span></label>
-                            <label><input type="radio" name="woclDays" value="2" onchange="safeCalculate()"><span>連續 2 日 (34h)</span></label>
-                            <label><input type="radio" name="woclDays" value="3" onchange="safeCalculate()"><span>連續 3 日 (54h)</span></label>
-                            <label><input type="radio" name="woclDays" value="4" onchange="safeCalculate()"><span>超過 3 日（不可派遣）</span></label>
-                        </div>
-                        <label class="toggle-chk mt-2 bg-white border border-purple-100">
-                            <input type="checkbox" id="woclExempt" onchange="safeCalculate()">
-                            <div class="toggle-content">
-                                <span class="toggle-title text-purple-800">每次 WOCL FDP 後均提供 ≥14h 休息（豁免）</span>
-                                <span class="toggle-desc text-purple-600">符合則不適用 34/54h 加嚴規定</span>
-                            </div>
-                        </label>
-                    </div>
-
-                    <!-- Home Base Extras -->
-                    <div id="uiHomeExtras" class="space-y-5 pt-2 border-t border-dashed border-slate-200">
-                        <!-- Rest Start Time: 3 options -->
-                        <div>
-                            <div class="bilingual-label mb-2">
-                                <span class="en text-slate-800">Rest Start Time</span>
-                                <span class="zh">休時開始（三選一）</span>
-                            </div>
-                            <div class="segmented-control">
-                                <label><input type="radio" name="restStartMode" value="block30" checked onchange="setRestStartMode()"><span>Block In +30</span></label>
-                                <label><input type="radio" name="restStartMode" value="actual" onchange="setRestStartMode()"><span>Actual End</span></label>
-                                <label><input type="radio" name="restStartMode" value="dhd" onchange="setRestStartMode()"><span>DHD</span></label>
-                            </div>
-
-                            <div id="restStartBlock30" class="mt-2 rounded-lg bg-slate-50 border border-slate-200 p-2 text-xs flex items-center gap-2">
-                                <span class="text-slate-500 font-bold">= Block In + 30m：</span>
-                                <span id="restStart30Disp" class="font-mono lcl-text font-bold">--</span>
-                            </div>
-
-                            <div id="restStartActualBox" class="time-input-group border-l-4 border-l-slate-700 mt-2 hide-initially">
-                                <div class="flex justify-between items-start sm:items-center gap-2">
-                                    <div class="bilingual-label">
-                                        <span class="en text-slate-800">Actual Rest Start (Local)</span>
-                                        <span class="zh">實際休時開始（當地）</span>
-                                    </div>
-                                    <span id="badge_release" class="tz-badge">--:--</span>
-                                </div>
-                                <div class="dt-flex-group">
-                                    <input type="date" id="date_release" onchange="processTimeChange('release')">
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_release" class="ntime" onchange="processTimeChange('release')">
-                                </div>
-                            </div>
-
-                            <div id="dhdInputBox" class="time-input-group border-l-4 border-l-[#f59e0b] mt-2 hide-initially bg-[#fef3c7]">
-                                <div class="flex justify-between items-start sm:items-center gap-2">
-                                    <div class="bilingual-label">
-                                        <span class="en text-amber-900">DHD End (Local) = Rest Start</span>
-                                        <span class="zh text-amber-800">搭機結束（當地）/ 休時開始</span>
-                                    </div>
-                                    <span id="badge_dhdEnd" class="tz-badge bg-[#fde68a] text-amber-900 border-[#fcd34d]">--:--</span>
-                                </div>
-                                <div class="dt-flex-group">
-                                    <input type="date" id="date_dhdEnd" onchange="processTimeChange('dhdEnd')" class="border-[#fcd34d]">
-                                    <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_dhdEnd" onchange="processTimeChange('dhdEnd')" class="ntime border-[#fcd34d]">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Next FDP Start (Rest End), default Rest Start + 12h -->
-                        <div class="time-input-group border-l-4 border-l-slate-700">
-                            <div class="flex justify-between items-start sm:items-center gap-2">
-                                <div class="bilingual-label">
-                                    <span class="en text-slate-800">Next FDP Start (Rest End)</span>
-                                    <span class="zh">下次FDP開始 / 休時結束（預設 +12h）</span>
-                                </div>
-                                <span id="badge_nextReport" class="tz-badge">--:--</span>
-                            </div>
-                            <div class="dt-flex-group">
-                                <input type="date" id="date_nextReport" onchange="processTimeChange('nextReport')">
-                                <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_nextReport" class="ntime" onchange="processTimeChange('nextReport')">
-                            </div>
-                        </div>
-
-                        <label class="toggle-chk border-[#fef3c7] bg-[#fffbeb]">
-                            <input type="checkbox" id="timeDiff6h" onchange="safeCalculate()">
-                            <div class="toggle-content">
-                                <span class="toggle-title text-amber-700">長時差停留後返回基地（時差 ≥ 6h 且停留 > 48h）</span>
-                                <span class="toggle-desc text-amber-600">返回基地後 48 小時內不得派遣飛行；例外：飛回原停留地或與其時差 3 小時內的地方（DHD 可派）</span>
-                            </div>
-                        </label>
-                    </div>
-
-                    <!-- Outstation Extras -->
-                    <div id="uiOutExtras" class="space-y-5 pt-2 border-t border-dashed border-slate-200 hide-initially">
-                        <!-- 外站最早 STD 推算（交通時間各站不同，自行帶入） -->
-                        <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-3">
-                            <div class="bilingual-label"><span class="en text-sky-800">Earliest STD（Outstation）</span><span class="zh">外站最早 STD 推算：BLK IN ＋ 30 分 ＋ 交通 ＋ RP ＋ 交通 ＋ 報到準備</span></div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <label class="text-xs font-bold text-slate-600">到飯店交通（分）<input type="text" inputmode="numeric" id="osHotelMin" class="nint mt-1 !w-full text-center font-bold" placeholder="例 40" onchange="safeCalculate()"></label>
-                                <label class="text-xs font-bold text-slate-600">到登機門交通（分）<input type="text" inputmode="numeric" id="osGateMin" class="nint mt-1 !w-full text-center font-bold" placeholder="含安檢證照" onchange="safeCalculate()"></label>
-                            </div>
-                            <div class="segmented-control">
-                                <label><input type="radio" name="osPrep" value="60" checked onchange="safeCalculate()"><span>準備 60 分·亞洲</span></label>
-                                <label><input type="radio" name="osPrep" value="70" onchange="safeCalculate()"><span>70 分·美歐澳紐</span></label>
-                            </div>
-                            <div id="osResult" class="text-sm font-mono text-slate-500">輸入 BLK IN 與兩段交通時間後計算</div>
-                            <button type="button" id="osApply" class="hidden text-xs font-extrabold text-sky-800 bg-white border border-sky-300 rounded-md px-3 py-1.5" onclick="applyOutstationPlan()">套用到下方入住／退房時間</button>
-                        </div>
-
-                        <div class="time-input-group border-l-4 border-l-[#3b82f6]">
-                            <div class="flex justify-between items-start sm:items-center gap-2">
-                                <div class="bilingual-label">
-                                    <span class="en text-slate-800">Hotel Check-in (Rest Start, Local)</span>
-                                    <span class="zh">飯店入住 / 休時開始（當地）</span>
-                                </div>
-                                <span id="badge_hotelIn" class="tz-badge bg-[#dbeafe] text-blue-800 border-[#bfdbfe]">--:--</span>
-                            </div>
-                            <div class="dt-flex-group">
-                                <input type="date" id="date_hotelIn" onchange="processTimeChange('hotelIn')">
-                                <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_hotelIn" class="ntime" onchange="processTimeChange('hotelIn')">
-                            </div>
-                        </div>
-
-                        <div class="time-input-group border-l-4 border-l-slate-700">
-                            <div class="flex justify-between items-start sm:items-center gap-2">
-                                <div class="bilingual-label">
-                                    <span class="en text-slate-800">Hotel Check-out (Rest End, Local)</span>
-                                    <span class="zh">飯店退房 / 休時結束（當地）</span>
-                                </div>
-                                <span id="badge_hotelOut" class="tz-badge">--:--</span>
-                            </div>
-                            <div class="dt-flex-group">
-                                <input type="date" id="date_hotelOut" onchange="processTimeChange('hotelOut')">
-                                <input type="text" inputmode="numeric" placeholder="HH:MM" id="time_hotelOut" class="ntime" onchange="processTimeChange('hotelOut')">
-                            </div>
-                        </div>
-                    </div>
-
-                    </div><!-- /#restBody -->
-
-                </div>
-            </div>
-
-        </div>
-
-        <!-- RIGHT COLUMN: Dashboard & Visualizations -->
-        <div class="lg:col-span-7 space-y-6">
-            
-            <!-- Live Results Dashboard -->
-            <div class="lg:sticky lg:top-6 space-y-6">
-
-                <!-- Compliance status bar -->
-                <div id="statusBar" class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 text-xs font-extrabold shadow-sm">
-                    <span id="stOverall" class="status-chip na">—</span>
-                    <span class="text-slate-300">|</span>
-                    <span id="chFDP"  class="status-chip na">FDP —</span>
-                    <span id="chFT"   class="status-chip na">FT —</span>
-                    <span id="chRest" class="status-chip na">REST —</span>
-                    <span id="chWOCL" class="status-chip na">WOCL —</span>
-                    <span id="chSec"  class="status-chip na">SEC —</span>
-                </div>
-                <ul id="ruleNotes" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-900 space-y-1 list-none"></ul>
-
-                <div class="dashboard-grid">
-                    <div id="cardMFDP" class="dash-card ok">
-                        <div class="dash-title">Max FDP<br><span class="text-xs text-slate-500 font-bold">最大飛勤</span></div>
-                        <div id="valMFDP" class="dash-val">--:--</div>
-                        <div class="dash-sub">
-                            <span id="txtMFDPEnd">End: --:--</span>
-                        </div>
-                    </div>
-                    <div id="cardFT" class="dash-card">
-                        <div class="dash-title">Flight Time<br><span class="text-xs text-slate-500 font-bold">飛行時間</span></div>
-                        <div id="valFT" class="dash-val">--:--</div>
-                        <div class="dash-sub"><span id="txtMaxFT">Max: --:--</span></div>
-                    </div>
-                    <div id="cardFDP" class="dash-card hide-initially">
-                        <div class="dash-title">Actual FDP<br><span class="text-xs text-slate-500 font-bold">實際飛勤</span></div>
-                        <div id="valFDP" class="dash-val">--:--</div>
-                        <div class="dash-sub">
-                            <span id="txtMaxFDP">Max: --:--</span>
-                            <span id="txtExtFDP" class="text-emerald-600 hidden"></span>
-                        </div>
-                    </div>
-                    <div id="cardRest" class="dash-card hide-initially">
-                        <div class="dash-title">Actual Rest<br><span class="text-xs text-slate-500 font-bold">實際休時</span></div>
-                        <div id="valRest" class="dash-val">--:--</div>
-                        <div class="dash-sub">
-                            <span id="txtMinRest">Req: --:--</span>
-                        </div>
-                        <div id="exemptionInfo" class="hidden mt-2 pt-2 border-t border-slate-200 text-xs text-amber-600 font-bold">
-                            Exemptions Active (Home Base 48h)<br>豁免條款啟動中
-                        </div>
-                    </div>
-                </div>
-
-                <!-- WOCL Alert -->
-                <div id="woclAlert" class="hide-initially bg-[#faf5ff] border border-[#e9d5ff] rounded-xl p-4 flex gap-4 items-start shadow-sm">
-                    <div class="bg-white p-2 rounded-full text-purple-600 shadow-sm border border-purple-100 flex-shrink-0"><i class="fas fa-moon text-xl"></i></div>
-                    <div class="min-w-0">
-                        <h4 class="font-bold text-purple-900 text-sm break-words">WOCL Violation Warning (Local 02:00-05:00)</h4>
-                        <h5 class="font-bold text-purple-800 text-xs mb-1">觸及夜間飛勤警示區間</h5>
-                        <p class="text-xs text-purple-700 break-words">2 consecutive nights (連續兩日): 34h continuous rest required.<br>3 consecutive nights (連續三日): 54h continuous rest required.</p>
-                        <p class="text-xs text-purple-500 mt-1 italic break-words">*Exempt if ≥14h rest provided. (若每次休時≥14h可豁免)</p>
-                    </div>
-                </div>
-
-                <!-- Timelines -->
-                <div class="panel-card">
-                    <div class="bg-slate-100 border-b border-slate-200 p-4 font-bold text-slate-700 text-sm flex items-center">
-                        <i class="fas fa-chart-gantt mr-2 text-slate-400"></i> Duty & Rest Visualization 執勤與休時視覺化 (UTC)
-                    </div>
-                    <div class="p-5 overflow-x-auto">
-                        <div id="timelineFDP" class="timeline-container !mt-0 !border-t-0 bg-[#f8fafc] border border-slate-200 rounded-t-lg min-w-[500px]"></div>
-                        <div id="timelineRest" class="timeline-container !mt-0 !border-t-0 bg-[#f1f5f9] border border-slate-200 border-t-0 rounded-b-lg rounded-t-none min-w-[500px]"></div>
-                        
-                        <div class="flex flex-wrap justify-center gap-4 mt-6 text-xs font-semibold text-slate-500">
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#10b981]"></span>Actual FDP</div>
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background:repeating-linear-gradient(45deg, #93c5fd, #93c5fd 4px, #3b82f6 4px, #3b82f6 8px);"></span>Max FDP</div>
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background:repeating-linear-gradient(45deg, #ddd6fe, #ddd6fe 4px, #8b5cf6 4px, #8b5cf6 8px);"></span>PIC Ext</div>
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background:repeating-linear-gradient(-45deg, #e2e8f0, #e2e8f0 4px, #94a3b8 4px, #94a3b8 8px);"></span>DHD</div>
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#475569]"></span>Actual Rest</div>
-                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background:repeating-linear-gradient(45deg, #fde68a, #fde68a 4px, #f59e0b 4px, #f59e0b 8px);"></span>Req Rest</div>
-                            <div class="flex items-center gap-1.5 border border-purple-200"><span class="w-3 h-3 rounded opacity-30" style="background:var(--color-wocl);"></span>WOCL Zone</div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
+<main class="wrap">
+    <div class="tools">
+        <button type="button" id="btnDemo">看範例</button>
+        <button type="button" id="btnClear">清除重填</button>
+        <button type="button" onclick="rulesOpen()">規定速查 4.7.5</button>
     </div>
-</div>
+    <div class="demo" id="demoBar" hidden><span>這是範例，不是你的班</span><button type="button" id="btnDemoEnd">填我的班</button></div>
 
-<script>
-/* V6.3 Core Logic */
-const pad = (n) => n.toString().padStart(2, '0');
-const fmt = (m) => `${Math.floor(m/60)}:${pad(m%60)}`;
-
-// Numeric-only time entry (no native picker). While typing we ONLY insert the
-// colon (no padding/clamping) so digits stay editable; we normalise on blur.
-function fmtNTime(raw) {
-    const d = (raw||'').replace(/\D/g,'').slice(0,4);
-    if(d.length <= 2) return d;
-    return d.slice(0,2) + ':' + d.slice(2);
-}
-function padNTime(raw) {
-    const d = (raw||'').replace(/\D/g,'').slice(0,4);
-    if(!d) return '';
-    let h, m;
-    if(d.length <= 2) { h = parseInt(d); m = 0; }
-    else { h = parseInt(d.slice(0,2)); m = parseInt(d.slice(2)); }
-    h = Math.min(h||0, 23); m = Math.min(m||0, 59);
-    return pad(h)+':'+pad(m);
-}
-function focusNextSeq(el) {
-    const all = [...document.querySelectorAll('#p2Sectors .p2-sector:not(.hide-initially) .oooi-seq')];
-    const i = all.indexOf(el);
-    if(i >= 0 && i < all.length - 1) setTimeout(() => { all[i+1].focus(); }, 0);
-}
-document.addEventListener('input', (e) => {
-    const el = e.target;
-    if(!el.classList) return;
-    if(el.classList.contains('ntime')) {
-        el.value = fmtNTime(el.value);
-        // OOOI: auto-jump to the next field once 4 digits are entered (top→down)
-        if(el.classList.contains('oooi-seq') && el.value.replace(/\D/g,'').length === 4) focusNextSeq(el);
-    } else if(el.classList.contains('nint')) {
-        el.value = (el.value||'').replace(/\D/g,'').slice(0,4);
-    }
-});
-// Select-all on focus so you can just type 4 digits over the existing value.
-document.addEventListener('focusin', (e) => {
-    const el = e.target;
-    if(el.classList && (el.classList.contains('ntime') || el.classList.contains('nint')))
-        setTimeout(() => { try { el.select(); } catch(_){} }, 0);
-});
-// Normalise to HH:MM on blur (capture phase → runs before inline onchange).
-document.addEventListener('change', (e) => {
-    const el = e.target;
-    if(el.classList && el.classList.contains('ntime')) el.value = padNTime(el.value);
-}, true);
-
-let currentLocation = 'home';
-let gOutPlan = null;   // 外站最早 STD 推算結果（休息開始／最早離開飯店）
-function applyOutstationPlan() {
-    if(!gOutPlan) return;
-    parsedTimesUTC['hotelIn'] = gOutPlan.rs; parsedTimesUTC['hotelOut'] = gOutPlan.leave;
-    ['hotelIn', 'hotelOut'].forEach(f => { renderFieldFromUTC(f); setBadge(f); });
-    safeCalculate();
-}
-// Each field has an input mode: 'local' or 'zulu' (toggle by tapping its badge).
-// In local mode, report uses Base TZ (departure); other fields use Rest TZ.
-const timeFields = ['report', 'blockIn', 'release', 'dhdEnd', 'nextReport', 'hotelIn', 'hotelOut'];
-const gFieldMode = { report:'local', blockIn:'zulu', release:'local', dhdEnd:'local', nextReport:'local', hotelIn:'local', hotelOut:'local' };
-const baseTzVal = () => parseInt(document.getElementById('baseTz').value) || 8;
-const restTzVal = () => parseInt((document.getElementById('restTz')||{}).value) || 8;
-const localTzFor = (f) => f === 'report' ? baseTzVal() : restTzVal();
-const tzOffsetFor = (f) => gFieldMode[f] === 'zulu' ? 0 : localTzFor(f);
-const isUtcField = (f) => gFieldMode[f] === 'zulu';
-const parsedTimesUTC = {};
-let gNextReportManual = false;  // user has manually edited Next FDP Start
-
-/* ---- Total Block Time: per-sector sum or direct entry ---- */
-let sectorCount = 2;
-
-function renderSectorButtons() {
-    document.getElementById('addSectorBtn').style.display = (sectorCount < 4) ? '' : 'none';
-    document.getElementById('removeSectorBtn').classList.toggle('hide-initially', sectorCount <= 2);
-}
-
-function recalcSectors() {
-    let total = 0;
-    document.querySelectorAll('#sectorRows .sector-row:not(.hide-initially) .sector-input').forEach(inp => {
-        const parts = (inp.value || "").split(':');
-        total += (parseInt(parts[0])||0)*60 + (parseInt(parts[1])||0);
-    });
-    document.getElementById('sectorTotal').innerText = `${pad(Math.floor(total/60))}:${pad(total%60)}`;
-    document.getElementById('flightTime').value = `${pad(Math.floor(total/60))}:${pad(total%60)}`;
-    safeCalculate();
-}
-
-function addSector() {
-    if(sectorCount < 4) {
-        sectorCount++;
-        document.querySelector(`.sector-row[data-idx="${sectorCount}"]`).classList.remove('hide-initially');
-    }
-    renderSectorButtons();
-    recalcSectors();
-}
-
-function removeSector() {
-    if(sectorCount > 2) {
-        const row = document.querySelector(`.sector-row[data-idx="${sectorCount}"]`);
-        row.classList.add('hide-initially');
-        row.querySelector('.sector-input').value = "00:00";
-        sectorCount--;
-    }
-    renderSectorButtons();
-    recalcSectors();
-}
-
-function switchBtMode() {
-    const mode = document.querySelector('input[name="btMode"]:checked').value;
-    if(mode === 'sector') {
-        document.getElementById('btSectorMode').classList.remove('hide-initially');
-        document.getElementById('btDirectMode').classList.add('hide-initially');
-        recalcSectors();
-    } else {
-        document.getElementById('btDirectMode').classList.remove('hide-initially');
-        document.getElementById('btSectorMode').classList.add('hide-initially');
-        document.getElementById('btDirectInput').value = document.getElementById('flightTime').value || "07:30";
-        syncDirectBt();
-    }
-}
-
-function syncDirectBt() {
-    document.getElementById('flightTime').value = document.getElementById('btDirectInput').value || "00:00";
-    safeCalculate();
-}
-
-/* ---- Phase 2: latest-pushback back-calculation ---- */
-let gMaxFDPEnd = null;   // Max FDP latest end (UTC Date) from Phase 1
-let gReportUTC = null;   // FDP start (UTC) for feasibility check
-let gBaseOffset = 8;     // base TZ offset for local display
-let gLastInBlock = null; // actual last-sector in-block (UTC) → drives Actual FDP
-let p2SectorCount = 2;
-
-function toggleP2() {
-    const body = document.getElementById('p2Body');
-    if(document.getElementById('enableP2').checked) body.classList.remove('hide-initially');
-    else body.classList.add('hide-initially');
-    safeCalculate();
-}
-
-const p2HM    = (v) => { if(!v) return null; const p = v.split(':'); return (parseInt(p[0])||0)*60 + (parseInt(p[1])||0); };
-const p2DurFmt= (m) => `${Math.floor(m/60)}:${pad(m%60)}`;
-const p2Clock = (m) => { m = ((Math.round(m)%1440)+1440)%1440; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
-const p2Diff  = (a,b) => { let d = b - a; if(d < 0) d += 1440; return d; };
-
-function p2InputField(label, cls, kind, group) {
-    const numClass = (kind === 'int') ? 'nint' : 'ntime';
-    const ph = (kind === 'int') ? '0' : 'HH:MM';
-    const seq = (group === 'oooi') ? ' oooi-seq' : '';
-    return `<div class="min-w-0"><div class="text-[0.55rem] text-slate-400 font-bold text-center uppercase">${label}</div>`
-         + `<input type="text" inputmode="numeric" placeholder="${ph}" class="${cls} ${numClass}${seq} !text-xs !px-1 !py-1.5 text-center" onchange="p2Edited(this,'${group}')"></div>`;
-}
-
-// OOOI as a single top→down column: label on the left, input on the right.
-function p2OOOIRow(label, cls) {
-    return `<div class="flex items-center gap-2">`
-         + `<span class="w-10 shrink-0 text-[0.62rem] font-extrabold text-slate-400 uppercase">${label}</span>`
-         + `<input type="text" inputmode="numeric" placeholder="HH:MM" class="${cls} ntime oooi-seq !text-xs !py-1.5 text-center flex-1" onchange="p2Edited(this,'oooi')"></div>`;
-}
-
-// Track which input group the user last edited per sector, so OOOI<->TTT
-// stays bidirectional (last edited wins) instead of OOOI always overriding.
-function p2Edited(el, group) {
-    const sec = el.closest('.p2-sector');
-    if(sec) sec.dataset.driver = group;
-    safeCalculate();
-}
-
-function buildP2Sectors() {
-    const c = document.getElementById('p2Sectors');
-    if(!c) return;
-    let html = '';
-    for(let i=1; i<=6; i++) {
-        html += `<div class="p2-sector rounded-lg border border-slate-200 bg-white p-3${i>2?' hide-initially':''}" data-sec="${i}">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-extrabold text-slate-700 uppercase">Sector ${i}</span>
-                <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-bold text-slate-500">Duration</span>
-                    <input type="text" inputmode="numeric" placeholder="HH:MM" class="p2-dur ntime !w-[74px] !text-xs !py-1 text-center font-mono" onchange="p2Edited(this,'dur')">
-                </div>
-            </div>
-            <div class="mb-2">
-                <div class="text-[0.6rem] font-extrabold utc-text uppercase mb-1">OOOI 固定時刻 · UTC (Z)</div>
-                <div class="space-y-1">
-                    ${p2OOOIRow('Out','p2-out')}${p2OOOIRow('Off','p2-off')}${p2OOOIRow('On','p2-on')}${p2OOOIRow('In','p2-in')}
-                </div>
-            </div>
+    <section class="step" id="s1"><h2><i>1</i>這趟派幾個飛行員？</h2>
+        <div class="cols">
             <div>
-                <div class="text-[0.6rem] font-extrabold lcl-text uppercase mb-1">Taxi / Trip 時長</div>
-                <div class="grid grid-cols-3 gap-1.5">
-                    ${p2InputField('Taxi Out(m)','p2-txo','int','ttt')}${p2InputField('Trip(h:m)','p2-trip','time','ttt')}${p2InputField('Taxi In(m)','p2-txi','int','ttt')}
+                <div class="crew">
+                    <button type="button" data-set="crew" data-v="2"><b>2 人</b><span>標準</span></button>
+                    <button type="button" data-set="crew" data-v="3"><b>3 人</b><span>加強</span></button>
+                    <button type="button" data-set="crew" data-v="4"><b>4 人</b><span>雙飛</span></button>
                 </div>
+                <div id="c1Box" style="margin-top:12px"><span class="lab">機上有 Class 1 休息設施嗎？</span>
+                    <div class="seg" style="margin:0"><button type="button" data-set="c1" data-v="yes">有</button><button type="button" data-set="c1" data-v="no">沒有</button></div></div>
             </div>
-        </div>`;
-        if(i < 6) {
-            html += `<div class="p2-ta flex items-center justify-center gap-2 py-0.5${i>=2?' hide-initially':''}" data-ta="${i}">
-                <i class="fas fa-arrows-rotate text-slate-300 text-xs"></i>
-                <span class="text-[0.6rem] font-extrabold text-slate-500 uppercase">Turnaround 轉場</span>
-                <input type="text" inputmode="numeric" placeholder="HH:MM" value="01:00" class="p2-ta-input ntime !w-[100px] !text-xs !py-1 text-center" onchange="safeCalculate()">
-            </div>`;
-        }
-    }
-    c.innerHTML = html;
-    renderP2Buttons();
-}
+            <div><button type="button" class="lim" id="lim"></button></div>
+        </div>
+    </section>
+
+    <section class="step" id="s2"><h2><i>2</i>最晚要幾點完成？</h2>
+        <div class="cols">
+            <div>
+                <label class="f"><span>在哪裡報到</span><select class="in" data-k="dep"></select></label>
+                <div class="two">
+                    <label class="f"><span>報到日期</span><input class="in" type="date" data-k="date"></label>
+                    <label class="f"><span>報到時間</span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" placeholder="0800" data-k="rep"><b data-u="dep"></b></span></label>
+                </div>
+                <p class="hint" style="margin:-4px 0 12px">報到前緊接 DHD、訓練，或在沒有休息設施的地方待命：填那項勤務開始的時間。</p>
+                <details class="sp" id="sp2"><summary>有特殊狀況？<em hidden></em></summary><div class="bd">
+                    <label class="chk"><input type="checkbox" data-k="divert"><span>天災等不可抗力造成轉降<br><small class="hint" id="divertHint"></small></span></label>
+                    <label class="chk"><input type="checkbox" data-k="split"><span>中途在適當住宿處連續休息超過 3 小時</span></label>
+                    <div id="splitBox">
+                        <div class="seg"><button type="button" data-set="splitWhen" data-v="before">第一段起飛前</button><button type="button" data-set="splitWhen" data-v="after">飛完第一段之後</button></div>
+                        <label class="f" style="margin:0"><span>休息多久</span><input class="in t" inputmode="numeric" autocomplete="off" placeholder="時:分，例 4:00" data-k="splitDur" data-dur></label>
+                    </div>
+                </div></details>
+            </div>
+            <div class="ans" id="a2"></div>
+        </div>
+    </section>
+
+    <section class="step" id="s3"><h2><i>3</i>最晚幾點要後推？</h2>
+        <div class="cols">
+            <div>
+                <div class="nseg"><span class="lab" style="margin:0">飛幾段</span><div class="stepper"><button type="button" id="nMinus" aria-label="減少一段">−</button><b id="nVal"></b><button type="button" id="nPlus" aria-label="增加一段">＋</button></div></div>
+                <div id="legs"></div>
+                <label class="f" style="margin:12px 0 0"><span>第 1 段表定後推（STD） <small>選填，可算出還能延誤多久</small></span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" placeholder="0900" data-k="std"><b data-u="dep"></b></span></label>
+            </div>
+            <div class="ans" id="a3"></div>
+        </div>
+    </section>
+
+    <section class="step" id="s4"><h2><i>4</i>落地後要休息多久？</h2>
+        <div class="cols">
+            <div>
+                <label class="f"><span>最後一段 BLK IN <small id="blkHint"></small></span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" data-k="blk"><b data-u="rest"></b></span></label>
+                <span class="lab">在哪裡休息</span>
+                <div class="seg"><button type="button" data-set="place" data-v="base">基地（回家）</button><button type="button" data-set="place" data-v="out">外站（飯店）</button></div>
+                <div id="outBox" class="two" style="grid-template-columns:1fr 1fr">
+                    <label class="f"><span>機場到飯店</span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" placeholder="例 40" data-k="hotel" data-int><b>分</b></span></label>
+                    <label class="f"><span>飯店到登機門</span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" placeholder="含安檢" data-k="gate" data-int><b>分</b></span></label>
+                </div>
+                <div class="ask" id="woclBox"><span class="lab">這趟會碰到凌晨 02:00–05:00，是連續第幾天？</span>
+                    <div class="seg"><button type="button" data-set="wday" data-v="1">第 1 天</button><button type="button" data-set="wday" data-v="2">第 2 天</button><button type="button" data-set="wday" data-v="3">第 3 天</button><button type="button" data-set="wday" data-v="4">更多</button></div>
+                    <label class="chk" id="wexBox" style="padding-bottom:0"><input type="checkbox" data-k="wex"><span>每次碰到之後都休滿 14 小時</span></label></div>
+                <div class="ask" id="longBox"><label class="chk" style="padding:0"><input type="checkbox" data-k="long"><span id="longTxt"></span></label>
+                    <label class="chk" id="longExBox" style="padding-bottom:0"><input type="checkbox" data-k="longEx"><span>下一趟飛回同一個地方，或與它時差 3 小時內的地方</span></label></div>
+                <details class="sp" id="sp4"><summary>落地後還有事？<em hidden></em></summary><div class="bd">
+                    <div class="seg"><button type="button" data-set="after" data-v="none">沒有</button><button type="button" data-set="after" data-v="dhd">DHD</button><button type="button" data-set="after" data-v="other">其他勤務</button><button type="button" data-set="after" data-v="late">收尾超過 30 分</button></div>
+                    <label class="f" id="afterBox" style="margin:0"><span>幾點結束</span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" data-k="afterEnd"><b data-u="rest"></b></span></label>
+                    <label class="chk" id="ulrBox" style="padding-bottom:0"><input type="checkbox" data-k="ulr"><span>同一航線的去程或回程，有一段 FT 達 16 小時（ULR）</span></label>
+                </div></details>
+            </div>
+            <div class="ans" id="a4"></div>
+        </div>
+    </section>
+
+    <section class="step" id="s5"><h2><i>5</i>下一趟要不要改時間？</h2>
+        <div class="cols">
+            <div>
+                <div class="two">
+                    <label class="f"><span>下一趟報到日期</span><input class="in" type="date" data-k="nDate"></label>
+                    <label class="f"><span>報到時間</span><span class="unit"><input class="in t" inputmode="numeric" autocomplete="off" placeholder="0800" data-k="nRep"><b data-u="rest"></b></span></label>
+                </div>
+                <div id="prepBox"><span class="lab">報到到 STD 要多久</span><div class="seg" style="margin:0"><button type="button" data-set="prep" data-v="60">60 分<br>亞洲</button><button type="button" data-set="prep" data-v="70">70 分<br>美國、歐洲、澳紐</button></div></div>
+            </div>
+            <div class="ans" id="a5"></div>
+        </div>
+    </section>
+
+    <section class="step" id="s6"><h2>整趟時間軸</h2><div style="padding:8px 0 4px 8px"><div class="tlw"><div class="tl" id="tl"></div></div></div></section>
+</main>
+
+<nav class="sum"><div class="wrap">
+    <button type="button" data-go="s2" id="m2"><span>最晚完成</span><b></b></button>
+    <button type="button" data-go="s3" id="m3"><span>最晚後推</span><b></b></button>
+    <button type="button" data-go="s4" id="m4"><span>要休息</span><b></b></button>
+    <button type="button" data-go="s5" id="m5"><span>下一趟</span><b></b></button>
+</div></nav>
+
+<div class="sheet" id="crewSheet" hidden role="dialog" aria-modal="true"><header><b id="crewTitle"></b><button type="button" onclick="crewClose()" aria-label="關閉">✕</button></header><div class="bd"><div class="in2" id="crewBody"></div></div></div>
 
-function renderP2Buttons() {
-    document.getElementById('p2AddBtn').style.display = (p2SectorCount < 6) ? '' : 'none';
-    document.getElementById('p2RemoveBtn').classList.toggle('hide-initially', p2SectorCount <= 2);
-}
-
-function addP2Sector() {
-    if(p2SectorCount < 6) {
-        p2SectorCount++;
-        document.querySelector(`.p2-sector[data-sec="${p2SectorCount}"]`).classList.remove('hide-initially');
-        const ta = document.querySelector(`.p2-ta[data-ta="${p2SectorCount-1}"]`);
-        if(ta) ta.classList.remove('hide-initially');
-    }
-    renderP2Buttons();
-    safeCalculate();
-}
-
-function removeP2Sector() {
-    if(p2SectorCount > 2) {
-        document.querySelector(`.p2-sector[data-sec="${p2SectorCount}"]`).classList.add('hide-initially');
-        const ta = document.querySelector(`.p2-ta[data-ta="${p2SectorCount-1}"]`);
-        if(ta) ta.classList.add('hide-initially');
-        p2SectorCount--;
-    }
-    renderP2Buttons();
-    safeCalculate();
-}
-
-const p2DurHM = (m) => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
-
-function clearP2() {
-    document.querySelectorAll('#p2Sectors .p2-out, #p2Sectors .p2-off, #p2Sectors .p2-on, #p2Sectors .p2-in, #p2Sectors .p2-txo, #p2Sectors .p2-trip, #p2Sectors .p2-txi, #p2Sectors .p2-dur')
-        .forEach(i => i.value = '');
-    document.querySelectorAll('#p2Sectors .p2-ta-input').forEach(i => i.value = '01:00');
-    document.querySelectorAll('#p2Sectors .p2-sector').forEach(s => delete s.dataset.driver);
-    safeCalculate();
-}
-
-function drawP2Timeline(sched, taMins, startD, endD) {
-    const wrap = document.getElementById('p2TimelineWrap');
-    const c = document.getElementById('p2Timeline');
-    if(!c || !wrap) return;
-    if(!sched.length || !startD || !endD || endD.getTime() <= startD.getTime()) { wrap.classList.add('hidden'); return; }
-    wrap.classList.remove('hidden');
-    c.innerHTML = '';
-    const padMs = 45*60000;
-    const cvsS = startD.getTime() - padMs, cvsE = endD.getTime() + padMs;
-    const total = (cvsE - cvsS)/60000;
-    const X = (ms) => ((ms - cvsS)/60000/total)*100;
-    const W = (m) => (m/total)*100;
-
-    sched.forEach((sd, i) => {
-        const b = document.createElement('div');
-        b.className = 'block bg-fdp'; b.style.top = '14px';
-        b.style.left = X(sd.out.getTime())+'%'; b.style.width = Math.max(W((sd.in - sd.out)/60000), 1)+'%';
-        b.innerHTML = 'S'+(i+1);
-        c.appendChild(b);
-        if(i < sched.length-1 && (taMins[i]||0) > 0) {
-            const t = document.createElement('div');
-            t.className = 'block'; t.style.top = '46px'; t.style.color = '#78350f';
-            t.style.background = 'repeating-linear-gradient(45deg,#fde68a,#fde68a 6px,#f59e0b 6px,#f59e0b 12px)';
-            t.style.left = X(sd.in.getTime())+'%'; t.style.width = Math.max(W(taMins[i]), 0.5)+'%';
-            t.innerHTML = 'TA';
-            c.appendChild(t);
-        }
-    });
-
-    const addTick = (d, label, color) => {
-        const x = X(d.getTime()); if(x < 0 || x > 100) return;
-        const tick = document.createElement('div'); tick.className = 'tick'; tick.style.left = x+'%'; c.appendChild(tick);
-        const l = document.createElement('div'); l.className = 'tick-label';
-        if(color) l.style.color = color;
-        if(x < 6) { l.style.left = '0'; l.style.transform = 'none'; }
-        else if(x > 94) { l.style.right = '0'; l.style.left = 'auto'; l.style.transform = 'none'; }
-        else l.style.left = x+'%';
-        l.innerHTML = label + '\n' + pad(d.getUTCHours())+pad(d.getUTCMinutes())+'z';
-        c.appendChild(l);
-    };
-    addTick(startD, 'PUSH', '#2563eb');
-    addTick(endD, 'MAX', '#2563eb');
-}
-
-function recomputeP2() {
-    const c = document.getElementById('p2Sectors');
-    if(!c) return;
-    const enP2 = document.getElementById('enableP2');
-    if(!enP2 || !enP2.checked) { gLastInBlock = null; return; } // Phase 2 only runs when enabled
-
-    const sectors = [...c.querySelectorAll('.p2-sector:not(.hide-initially)')];
-    const durs = [];
-    let totalDur = 0;
-
-    sectors.forEach(sec => {
-        const g = (cls) => sec.querySelector('.'+cls);
-        const out = p2HM(g('p2-out').value), off = p2HM(g('p2-off').value),
-              on  = p2HM(g('p2-on').value),  inn = p2HM(g('p2-in').value);
-        const txo = parseInt(g('p2-txo').value)||0, trip = p2HM(g('p2-trip').value)||0, txi = parseInt(g('p2-txi').value)||0;
-        const driver = sec.dataset.driver || 'ttt';
-        let dur = 0;
-        if(driver === 'dur') {
-            // Direct Duration entry drives; leave OOOI/TTT as-is
-            dur = p2HM(g('p2-dur').value) || 0;
-        } else if(driver === 'oooi' && out != null && inn != null) {
-            // OOOI last edited → drive Duration, derive Taxi/Trip where possible
-            dur = p2Diff(out, inn);
-            if(off != null) g('p2-txo').value = p2Diff(out, off);
-            if(off != null && on != null) g('p2-trip').value = p2Clock(p2Diff(off, on));
-            if(on != null) g('p2-txi').value = p2Diff(on, inn);
-            g('p2-dur').value = p2DurHM(dur);
-        } else {
-            // Taxi/Trip drives (default) → as long as Out is given, derive Off/On/In
-            dur = txo + trip + txi;
-            if(out != null) {
-                const offv = out + txo, onv = offv + trip, inv = onv + txi;
-                g('p2-off').value = p2Clock(offv);
-                g('p2-on').value  = p2Clock(onv);
-                g('p2-in').value  = p2Clock(inv);
-            }
-            g('p2-dur').value = p2DurHM(dur);
-        }
-        durs.push(dur);
-        totalDur += dur;
-    });
-
-    const tas = [...c.querySelectorAll('.p2-ta:not(.hide-initially)')];
-    let taTotal = 0;
-    tas.forEach(ta => taTotal += (p2HM(ta.querySelector('.p2-ta-input').value)||0));
-
-    const grand = totalDur + taTotal;
-    document.getElementById('p2Total').innerText = p2DurHM(grand);
-
-    // Actual last-sector in-block (#6). OOOI are UTC (Zulu): anchor the first
-    // Out to the report's UTC date (report/rest stay local; OOOI stay UTC).
-    gLastInBlock = null;
-    const firstOut = p2HM(sectors[0].querySelector('.p2-out').value);
-    if(gReportUTC && firstOut != null && grand > 0) {
-        let cur = Date.UTC(gReportUTC.getUTCFullYear(), gReportUTC.getUTCMonth(), gReportUTC.getUTCDate(), Math.floor(firstOut/60), firstOut%60);
-        while(cur < gReportUTC.getTime()) cur += 86400000;
-        for(let i=0; i<sectors.length; i++) {
-            cur += durs[i]*60000;                       // In_i
-            if(i < sectors.length-1) cur += (p2HM(tas[i].querySelector('.p2-ta-input').value)||0)*60000;
-        }
-        gLastInBlock = new Date(cur);
-    }
-
-    const pbEl = document.getElementById('p2Pushback');
-    const schedEl = document.getElementById('p2Schedule');
-    const warnEl = document.getElementById('p2Warn');
-
-    if(!gMaxFDPEnd) {
-        pbEl.className = 'font-mono break-words text-slate-400';
-        pbEl.innerText = '請先在 Phase 1 輸入 FDP Start';
-        schedEl.classList.add('hidden'); warnEl.classList.add('hidden');
-        document.getElementById('p2TimelineWrap').classList.add('hidden');
-        return;
-    }
-    if(grand <= 0) {
-        pbEl.className = 'font-mono break-words text-slate-400';
-        pbEl.innerText = '輸入航段時長後計算';
-        schedEl.classList.add('hidden'); warnEl.classList.add('hidden');
-        document.getElementById('p2TimelineWrap').classList.add('hidden');
-        return;
-    }
-
-    const fullDT = (d) => `${d.getUTCFullYear()}/${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
-    const toLcl  = (d) => new Date(d.getTime() + gBaseOffset*3600000);
-    const tzLabel= `UTC${gBaseOffset>0?'+':(gBaseOffset===0?'±':'')}${gBaseOffset}`;
-
-    const pushback = new Date(gMaxFDPEnd.getTime() - grand*60000);
-    pbEl.className = 'font-mono break-words';
-    pbEl.innerHTML =
-        `<div class="lcl-text text-lg font-extrabold leading-tight">${fullDT(toLcl(pushback))} <span class="text-xs font-bold">L ${tzLabel}</span></div>` +
-        `<div class="utc-text text-base font-bold leading-tight mt-0.5">${fullDT(pushback)} <span class="text-xs font-bold">UTC&nbsp;Z</span></div>`;
-
-    // Per-sector latest schedule (work backwards from last In = Max FDP end)
-    const sched = [];
-    let cursorIn = gMaxFDPEnd;
-    for(let i = sectors.length-1; i >= 0; i--) {
-        const inT = cursorIn;
-        const outT = new Date(inT.getTime() - durs[i]*60000);
-        sched[i] = { out: outT, in: inT };
-        if(i > 0) {
-            const taVal = p2HM(tas[i-1].querySelector('.p2-ta-input').value)||0;
-            cursorIn = new Date(outT.getTime() - taVal*60000);
-        }
-    }
-    let rows = `<div class="text-[0.65rem] font-extrabold text-slate-500 uppercase mb-1">回推時刻表 (UTC Z)</div>`;
-    sched.forEach((s, i) => {
-        rows += `<div class="flex items-center justify-between text-xs">
-            <span class="font-extrabold text-slate-600">Sector ${i+1}</span>
-            <span class="font-mono utc-text">OUT ${pad(s.out.getUTCHours())}${pad(s.out.getUTCMinutes())}z → IN ${pad(s.in.getUTCHours())}${pad(s.in.getUTCMinutes())}z</span>
-        </div>`;
-    });
-    schedEl.innerHTML = rows;
-    schedEl.classList.remove('hidden');
-
-    // #4 Latest-pushback timeline
-    drawP2Timeline(sched, tas.map(ta => p2HM(ta.querySelector('.p2-ta-input').value)||0), pushback, gMaxFDPEnd);
-
-    if(gReportUTC && pushback.getTime() < gReportUTC.getTime()) {
-        warnEl.classList.remove('hidden');
-        warnEl.innerText = '⚠️ 全程時長已超過 Max FDP 可用範圍，無法在限制內完成。';
-    } else {
-        warnEl.classList.add('hidden');
-    }
-}
-
-function initApp() {
-    ['baseTz', 'restTz'].forEach(id => {
-        const sel = document.getElementById(id);
-        if(!sel) return;
-        sel.innerHTML = "";
-        for(let i=-12; i<=14; i++) {
-            const sign = i > 0 ? '+' : (i === 0 ? '±' : '');
-            const opt = new Option(`UTC${sign}${i}`, i);
-            if(i === 8) opt.selected = true;
-            sel.add(opt);
-        }
-    });
-
-    document.querySelectorAll('.radio-pill input[type="radio"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            const groupName = e.target.name;
-            document.querySelectorAll(`input[name="${groupName}"]`).forEach(r => {
-                const pill = r.closest('.radio-pill');
-                if(r.checked) pill.classList.add('active-pill');
-                else pill.classList.remove('active-pill');
-            });
-        });
-    });
-
-    // Accessibility: the visible bilingual labels are <div>s, so screen readers
-    // can't tie them to the date/time/select controls. Attach aria-labels here.
-    const fieldLabels = {
-        report: 'FDP Start 報到',
-        blockIn: 'Block In UTC 落地關車',
-        release: 'Actual Rest Start 實際休時開始',
-        dhdEnd: 'DHD End / Rest Start 搭機結束 休時開始',
-        nextReport: 'Next FDP Start / Rest End 下次FDP開始 休時結束',
-        hotelIn: 'Hotel Check-in / Rest Start 飯店入住 休時開始',
-        hotelOut: 'Hotel Check-out / Rest End 飯店退房 休時結束'
-    };
-    timeFields.forEach(f => {
-        const label = fieldLabels[f] || f;
-        const dEl = document.getElementById(`date_${f}`);
-        const tEl = document.getElementById(`time_${f}`);
-        if(dEl) dEl.setAttribute('aria-label', `${label} date 日期`);
-        if(tEl) {
-            tEl.setAttribute('aria-label', `${label} time 時間`);
-            // Wrap input so the L/Z reminder sits inside the field
-            if(!tEl.closest('.ntime-wrap')) {
-                const wrap = document.createElement('div');
-                wrap.className = 'ntime-wrap';
-                tEl.parentNode.insertBefore(wrap, tEl);
-                wrap.appendChild(tEl);
-                const tag = document.createElement('span');
-                tag.id = `tag_${f}`;
-                tag.className = 'in-field-tz';
-                wrap.appendChild(tag);
-            }
-        }
-        // Tap the badge to toggle this field's Local/Zulu input
-        const badge = document.getElementById(`badge_${f}`);
-        if(badge) {
-            badge.classList.add('clickable');
-            badge.title = '點此切換 L / Z 輸入';
-            badge.addEventListener('click', () => toggleFieldMode(f));
-        }
-    });
-    document.getElementById('baseTz').setAttribute('aria-label', 'Base WOCL timezone WOCL基準時區');
-    document.getElementById('flightTime').setAttribute('aria-label', 'Total block time 總飛時');
-    document.getElementById('restDurHour').setAttribute('aria-label', 'Rest duration hours 休息時長(小時)');
-    document.getElementById('restDurMinute').setAttribute('aria-label', 'Rest duration minutes 休息時長(分鐘)');
-
-    renderSectorButtons();
-    recalcSectors();
-    buildP2Sectors();
-    setInitialDefaults();
-    updateUI();
-}
-
-function setInitialDefaults() {
-    const baseMs = Date.now();
-    const times = {
-        report:     new Date(baseMs),
-        blockIn:    new Date(baseMs + 8*3600000),
-        release:    new Date(baseMs + 8.5*3600000),
-        dhdEnd:     new Date(baseMs + 9*3600000),
-        nextReport: new Date(baseMs + 20.5*3600000),
-        hotelIn:    new Date(baseMs + 9*3600000),
-        hotelOut:   new Date(baseMs + 24*3600000)
-    };
-    timeFields.forEach(f => {
-        parsedTimesUTC[f] = times[f];
-        renderFieldFromUTC(f);
-        setBadge(f);
-    });
-    safeCalculate();
-}
-
-function setBadge(field) {
-    const zulu = gFieldMode[field] === 'zulu';
-    const tag = document.getElementById(`tag_${field}`);
-    if(tag) { tag.textContent = zulu ? 'Z' : 'L'; tag.className = 'in-field-tz ' + (zulu ? 'utc-text' : 'lcl-text'); }
-    const badge = document.getElementById(`badge_${field}`);
-    const utc = parsedTimesUTC[field];
-    if(!badge || !utc) return;
-    if(zulu) {
-        // input is Zulu → badge shows the local projection
-        const lcl = new Date(utc.getTime() + localTzFor(field)*3600000);
-        badge.className = "tz-badge lcl clickable";
-        badge.innerHTML = `<i class="fas fa-location-dot"></i> L: ${pad(lcl.getUTCHours())}${pad(lcl.getUTCMinutes())}`;
-    } else {
-        // input is local → badge shows UTC
-        badge.className = "tz-badge utc clickable";
-        badge.innerHTML = `<i class="fas fa-globe"></i> ${pad(utc.getUTCDate())}d ${pad(utc.getUTCHours())}${pad(utc.getUTCMinutes())}z`;
-    }
-}
-
-// Tap a field's badge to switch that field between Local and Zulu input.
-function toggleFieldMode(field) {
-    gFieldMode[field] = (gFieldMode[field] === 'zulu') ? 'local' : 'zulu';
-    renderFieldFromUTC(field); // keep the same instant, re-display in the new mode
-    setBadge(field);
-    safeCalculate();
-}
-
-function renderFieldFromUTC(field) {
-    const utc = parsedTimesUTC[field];
-    if(!utc) return;
-    const display = new Date(utc.getTime() + tzOffsetFor(field)*3600000);
-    const dEl = document.getElementById(`date_${field}`);
-    const tEl = document.getElementById(`time_${field}`);
-    if(dEl) dEl.value = `${display.getUTCFullYear()}-${pad(display.getUTCMonth()+1)}-${pad(display.getUTCDate())}`;
-    if(tEl) tEl.value = `${pad(display.getUTCHours())}:${pad(display.getUTCMinutes())}`;
-}
-
-// Base TZ changed → only the report field's local mapping is affected.
-function reprocessLocalFields() {
-    processTimeChange('report');
-    safeCalculate();
-}
-// Rest TZ changed → recompute every non-report field (keep wall-clock) + refresh badges.
-function onRestTzChange() {
-    timeFields.forEach(f => { if(f !== 'report') processTimeChange(f); });
-    safeCalculate();
-}
-
-function processTimeChange(field) {
-    const dEl = document.getElementById(`date_${field}`);
-    const tEl = document.getElementById(`time_${field}`);
-    if(!dEl || !tEl) return;
-    const dateStr = dEl.value, timeStr = tEl.value;
-    if(!dateStr || !timeStr) return;
-
-    const rawMs = new Date(`${dateStr}T${timeStr}:00Z`).getTime();
-    if(isNaN(rawMs)) return;
-
-    const off = tzOffsetFor(field);   // local→UTC by the field's zone, or UTC as-is
-    let actualUTC = new Date(rawMs - off*3600000);
-
-    if(field === 'nextReport') gNextReportManual = true;
-
-    // No field may be earlier than FDP start (report). Auto-bump the date.
-    if(field !== 'report' && parsedTimesUTC['report'] && actualUTC < parsedTimesUTC['report']) {
-        const addDays = Math.ceil((parsedTimesUTC['report'] - actualUTC) / 86400000);
-        actualUTC = new Date(actualUTC.getTime() + addDays*86400000);
-        parsedTimesUTC[field] = actualUTC;
-        renderFieldFromUTC(field);
-    } else {
-        parsedTimesUTC[field] = actualUTC;
-    }
-
-    setBadge(field);
-    if(field === 'report') enforceAfterReport();
-    safeCalculate();
-}
-
-function enforceAfterReport() {
-    const rep = parsedTimesUTC['report'];
-    if(!rep) return;
-    timeFields.forEach(f => {
-        if(f === 'report') return;
-        const t = parsedTimesUTC[f];
-        if(t && t < rep) {
-            const addDays = Math.ceil((rep - t) / 86400000);
-            parsedTimesUTC[f] = new Date(t.getTime() + addDays*86400000);
-            renderFieldFromUTC(f);
-            setBadge(f);
-        }
-    });
-}
-
-// 4.7.5 主表（FOM R19-TR02）：依組員編制
-const CREW_RULES = {
-    '2': { name: '標準 Single', ft: { c1: 10, no: 10 }, fdp: 14, rp: [[8, 10, ''], [10, 18, '']], ft7: '32', ext: '' },
-    '3': { name: '加強 Multiple', ft: { c1: 16, no: 12 }, fdp: 18, rp: [[8, 10, '①'], [12, 18, ''], [16, 24, '']], ft7: '無', ext: '僅限不可抗力轉降：可 +2 ②' },
-    '4': { name: '雙飛 Double', ft: { c1: 18, no: 12 }, fdp: 24, rp: [[8, 10, '①'], [16, 18, ''], [18, 22, '③']], ft7: '無', ext: '' }
-};
-function renderCrewRules() {
-    const el = document.getElementById('crewRules'); if(!el) return;
-    const crew = document.querySelector('input[name="crew"]:checked').value;
-    const R = CREW_RULES[crew];
-    const c1 = document.querySelector('input[name="class1"]:checked')?.value === 'yes';
-    const ftParts = (document.getElementById('flightTime').value || '0:0').split(':');
-    const ftH = ((parseInt(ftParts[0])||0)*60 + (parseInt(ftParts[1])||0)) / 60;
-    const ftMax = crew === '2' ? R.ft.c1 : (c1 ? R.ft.c1 : R.ft.no);
-    let prev = 0, rows = '';
-    R.rp.forEach(([hi, rp, mark]) => {
-        const on = ftH > prev - 1e-9 && ftH <= hi && (prev === 0 ? true : ftH > prev);
-        const lbl = prev === 0 ? `FT ≤ ${hi}` : `${prev} < FT ≤ ${hi}`;
-        rows += `<div class="flex justify-between px-3 py-1.5 border-t border-slate-100 ${on ? 'bg-emerald-100 font-extrabold text-emerald-900' : 'bg-[#f3f9ef]'}"><span>${lbl}${on ? ' ◀ 目前' : ''}</span><span class="font-mono">RP ${rp}${mark ? ' ' + mark : ''}</span></div>`;
-        prev = hi;
-    });
-    el.innerHTML = `<div class="px-3 py-2 bg-[#0f172a] text-white font-extrabold flex justify-between items-center"><span>適用限制 · ${R.name}</span><button type="button" onclick="rulesOpen('r-main')" class="text-[0.7rem] text-[#bfa276] font-bold">主表 ›</button></div>`
-        + `<div class="grid grid-cols-3 text-center border-b border-slate-100">`
-        + `<div class="py-2 bg-[#fdeee4]"><div class="text-[0.6rem] font-extrabold text-slate-500">FT 上限</div><div class="font-mono font-extrabold text-lg">${ftMax}</div>${crew !== '2' ? `<div class="text-[0.6rem] text-slate-500">${c1 ? '有' : '無'} Class 1</div>` : ''}</div>`
-        + `<div class="py-2 bg-[#dde6f4]"><div class="text-[0.6rem] font-extrabold text-slate-500">FDP 上限</div><div class="font-mono font-extrabold text-lg">${R.fdp}</div>${R.ext ? '<div class="text-[0.6rem] text-slate-500">轉降 +2 ②</div>' : ''}</div>`
-        + `<div class="py-2 bg-slate-50"><div class="text-[0.6rem] font-extrabold text-slate-500">航段 / FDP</div><div class="font-mono font-extrabold text-lg">4</div><div class="text-[0.6rem] text-slate-500">轉降最多 6 ④</div></div></div>`
-        + rows
-        + `<div class="px-3 py-1.5 border-t border-slate-100 text-[0.7rem] text-slate-600 font-semibold">7 日：FT 上限 ${R.ft7}｜RP 最低 30　·　30 日：FT 120、DP 230（+待命/DHD 30）　·　90 日 FT 300　·　12 月 FT 1000</div>`;
-}
-
-function updateUI() {
-    const crew = document.querySelector('input[name="crew"]:checked').value;
-    const c1Box = document.getElementById('class1Box');
-    const picBox = document.getElementById('picDiscretionBox');
-    
-    if(crew === "2") c1Box.classList.add('hide-initially');
-    else c1Box.classList.remove('hide-initially');
-
-    if(crew === "3") {
-        picBox.classList.remove('hide-initially'); 
-    } else {
-        picBox.classList.add('hide-initially'); 
-        document.getElementById('picDiscretion').checked = false;
-    }
-}
-
-function setLocation(loc) {
-    currentLocation = loc;
-    const btnHome = document.getElementById('modeHomeBtn');
-    const btnOut = document.getElementById('modeOutBtn');
-    const uiHome = document.getElementById('uiHomeExtras');
-    const uiOut = document.getElementById('uiOutExtras');
-
-    if(loc === 'home') {
-        btnHome.className = "flex-1 py-2 px-1 rounded-md text-sm font-bold bg-white text-[#0f172a] shadow transition-all";
-        btnOut.className = "flex-1 py-2 px-1 rounded-md text-sm font-bold text-slate-500 hover:text-slate-700 transition-all";
-        uiHome.classList.remove('hide-initially');
-        uiOut.classList.add('hide-initially');
-    } else {
-        btnOut.className = "flex-1 py-2 px-1 rounded-md text-sm font-bold bg-white text-[#0f172a] shadow transition-all";
-        btnHome.className = "flex-1 py-2 px-1 rounded-md text-sm font-bold text-slate-500 hover:text-slate-700 transition-all";
-        uiOut.classList.remove('hide-initially');
-        uiHome.classList.add('hide-initially');
-    }
-    safeCalculate();
-}
-
-function restStartModeVal() {
-    const el = document.querySelector('input[name="restStartMode"]:checked');
-    return el ? el.value : 'block30';
-}
-
-function setRestStartMode() {
-    const mode = restStartModeVal();
-    document.getElementById('restStartBlock30').classList.toggle('hide-initially', mode !== 'block30');
-    document.getElementById('restStartActualBox').classList.toggle('hide-initially', mode !== 'actual');
-    document.getElementById('dhdInputBox').classList.toggle('hide-initially', mode !== 'dhd');
-    safeCalculate();
-}
-
-function toggleRestAcc() {
-    const box = document.getElementById('restAccBox');
-    if(document.getElementById('hasRestAcc').checked) box.classList.remove('hide-initially');
-    else box.classList.add('hide-initially');
-    safeCalculate();
-}
-
-function toggleRestCalc() {
-    const body = document.getElementById('restBody');
-    if(document.getElementById('enableRest').checked) body.classList.remove('hide-initially');
-    else body.classList.add('hide-initially');
-    safeCalculate();
-}
-
-function safeCalculate() {
-    try { calculateCore(); } catch(e) { console.debug("Awaiting valid data...", e); }
-}
-
-// Card updater (shared). Returns true when the card is in violation.
-function updateCard(id, act, lim, isMin) {
-    const elVal = document.getElementById('val'+id);
-    const elLim = document.getElementById(isMin ? 'txtMin'+id : 'txtMax'+id);
-    const card = document.getElementById('card'+id);
-    elVal.innerText = fmt(act);
-    elLim.innerText = (isMin ? "Req: " : "Max: ") + fmt(lim);
-    const bad = isMin ? (act < lim) : (act > lim);
-    if(bad) { card.classList.add('violation'); card.classList.remove('ok'); }
-    else { card.classList.remove('violation'); card.classList.add('ok'); }
-    return bad;
-}
-
-function calculateCore() {
-    const report = parsedTimesUTC['report'];
-    if(!report) return; // Phase 1 only needs the start time
-
-    const crew = document.querySelector('input[name="crew"]:checked').value;
-    const hasClass1 = document.querySelector('input[name="class1"]:checked')?.value === 'yes';
-
-    const ftParts = document.getElementById('flightTime').value.split(':');
-    const actFT = (parseInt(ftParts[0])||0)*60 + (parseInt(ftParts[1])||0);
-    const baseOffset = parseInt(document.getElementById('baseTz').value) || 8;
-
-    // ---- Base limits by crew composition (FOM 4.7.5) ----
-    let maxFDP = 0, maxFT = 0;
-    if(crew === "2") { maxFDP = 14*60; maxFT = 10*60; }
-    else if(crew === "3") { maxFDP = 18*60; maxFT = hasClass1 ? 16*60 : 12*60; }
-    else { maxFDP = 24*60; maxFT = hasClass1 ? 18*60 : 12*60; }
-
-    // ---- In-flight rest at accommodation (FOM 4-16 B) ----
-    let extMin = 0, deductMin = 0;
-    let isAccActive = document.getElementById('hasRestAcc').checked;
-    if(isAccActive) {
-        const rh = parseInt(document.getElementById('restDurHour').value) || 0;
-        const rm = parseInt(document.getElementById('restDurMinute').value) || 0;
-        const restDuration = rh * 60 + rm;
-
-        if(restDuration > 180) {
-            document.getElementById('restLogicOptions').classList.remove('hide-initially');
-            document.getElementById('restWarning').classList.add('hide-initially');
-            const scenario = document.querySelector('input[name="restScenario"]:checked').value;
-            if(scenario === 'not_start') {
-                deductMin = restDuration; // 4-16 B.a: 計入勤務、自 FDP 扣除
-                document.getElementById('restNote').innerText = `*Mode: Deducting ${fmt(deductMin)} from Actual FDP`;
-            } else {
-                let added = Math.floor(restDuration * 0.5); // 4-16 B.b: Max FDP +一半
-                let tempMax = maxFDP + added;
-                if(tempMax > 1440) tempMax = 1440;
-                extMin = tempMax - maxFDP;
-                maxFDP = tempMax;
-                document.getElementById('restNote').innerText = `*Mode: Max FDP increased by ${fmt(extMin)}`;
-            }
-        } else {
-            document.getElementById('restLogicOptions').classList.add('hide-initially');
-            document.getElementById('restWarning').classList.remove('hide-initially');
-        }
-    }
-
-    // ---- Commander's discretion (FOM 4-17 C.c) ----
-    let extPic = 0;
-    if(crew === "3" && document.getElementById('picDiscretion').checked) {
-        extPic = 120; maxFDP += extPic;  // FOM P4-16 ②：只延長 FDP；24 小時內 FT 仍不得超過 16（不提高 FT 上限）
-    }
-
-    // ---- AUTO Max FDP result (Req 2): latest end = report + maxFDP ----
-    const maxFDPEnd = new Date(report.getTime() + maxFDP*60000);
-    const endLcl = new Date(maxFDPEnd.getTime() + baseOffset*3600000);
-    // Full date + time. Local on top (earth tone), UTC below (blue).
-    const fullDT = (d) => `${d.getUTCFullYear()}/${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
-    const tzLabel = `UTC${baseOffset>0?'+':(baseOffset===0?'±':'')}${baseOffset}`;
-    document.getElementById('valMFDP').innerText = fmt(maxFDP);
-    document.getElementById('mfdpDur').innerText = fmt(maxFDP);
-    document.getElementById('txtMFDPEnd').innerText = `End ${maxFDPEnd.getUTCMonth()+1}/${maxFDPEnd.getUTCDate()} ${pad(maxFDPEnd.getUTCHours())}${pad(maxFDPEnd.getUTCMinutes())}z`;
-    document.getElementById('mfdpEnd').innerHTML =
-        `<div class="lcl-text text-lg font-extrabold leading-tight">${fullDT(endLcl)} <span class="text-xs font-bold">L ${tzLabel}</span></div>` +
-        `<div class="utc-text text-base font-bold leading-tight mt-0.5">${fullDT(maxFDPEnd)} <span class="text-xs font-bold">UTC&nbsp;Z</span></div>`;
-    const mfdpHint = document.getElementById('mfdpHint');
-    let hintParts = [];
-    if(extMin > 0) hintParts.push(`含住宿休息延長 +${fmt(extMin)}`);
-    if(extPic > 0) hintParts.push(`含機長裁量 +${fmt(extPic)}`);
-    if(hintParts.length) { mfdpHint.classList.remove('hidden'); mfdpHint.innerText = '＊'+hintParts.join('、'); }
-    else mfdpHint.classList.add('hidden');
-
-    // FDP Start reference shown in Phase 3 (Local + Zulu)
-    const fdpStartDisp = document.getElementById('fdpStartDisp');
-    if(fdpStartDisp) {
-        const repLclD = new Date(report.getTime() + baseOffset*3600000);
-        fdpStartDisp.className = 'font-mono break-words';
-        fdpStartDisp.innerHTML =
-            `<div class="lcl-text font-bold">${fullDT(repLclD)} L ${tzLabel}</div>` +
-            `<div class="utc-text font-bold mt-0.5">${fullDT(report)} UTC Z</div>`;
-    }
-
-    // Expose Max FDP end + report for Phase 2 back-calculation
-    gMaxFDPEnd = maxFDPEnd;
-    gReportUTC = report;
-    gBaseOffset = baseOffset;
-    if(typeof recomputeP2 === 'function') recomputeP2();
-
-    // Flight Time card is always available (block time entered in Phase 1)
-    const ftBad = updateCard('FT', actFT, maxFT, false);
-
-    const cardFDP = document.getElementById('cardFDP');
-    const cardRest = document.getElementById('cardRest');
-    const restOn = document.getElementById('enableRest').checked;
-
-    // ---- Actual FDP end = Block In (Phase 3, UTC) or Phase 2 last in-block ----
-    const blockIn = restOn ? parsedTimesUTC['blockIn'] : null;
-    const fdpEndUTC = (blockIn && blockIn > report) ? blockIn
-                    : (gLastInBlock && gLastInBlock > report) ? gLastInBlock : null;
-    let actFDP = null, fdpBad = null;
-    if(fdpEndUTC) {
-        actFDP = Math.max(0, (fdpEndUTC - report)/60000 - deductMin);
-        cardFDP.classList.remove('hide-initially');
-        fdpBad = updateCard('FDP', actFDP, maxFDP, false);
-        const elExt = document.getElementById('txtExtFDP');
-        let txt = [];
-        if(deductMin > 0) txt.push(`(-${fmt(deductMin)})`);
-        if(extMin > 0) txt.push(`(+${fmt(extMin)})`);
-        if(extPic > 0) txt.push(`(PIC +${fmt(extPic)})`);
-        if(txt.length > 0) { elExt.style.display = 'block'; elExt.innerText = txt.join(' '); }
-        else { elExt.style.display = 'none'; }
-    } else {
-        cardFDP.classList.add('hide-initially');
-    }
-
-    // ---- ULR：任一單一不落地航段 FT ≥ 16h（FOM 4.8） ----
-    const secMins = [];
-    if(document.getElementById('enableP2').checked) document.querySelectorAll('#p2Sectors .p2-sector:not(.hide-initially) .p2-dur').forEach(i => { const v = p2HM(i.value); if(v) secMins.push(v); });
-    else if(document.querySelector('input[name="btMode"]:checked').value === 'sector') document.querySelectorAll('#sectorRows .sector-row:not(.hide-initially) .sector-input').forEach(i => { const v = p2HM(i.value); if(v) secMins.push(v); });
-    const ulr = secMins.some(m => m >= 16*60);
-    const ulrMaybe = !ulr && !secMins.length && actFT >= 16*60;
-
-    // ---- Rest calculation (Phase 3, 3-option Rest Start) ----
-    let actRest = 0, restStart = null, restEnd = null, minRest = 0, restValid = false;
-    let reqRest = 0, reqReason = '';
-
-    if(restOn) {
-        if(currentLocation === 'home') {
-            const mode = restStartModeVal();
-            if(mode === 'block30') {
-                if(blockIn) restStart = new Date(blockIn.getTime() + 30*60000);   // Block In + 30m
-            } else if(mode === 'actual') {
-                restStart = parsedTimesUTC['release'];                            // Actual End (Local)
-            } else {
-                restStart = parsedTimesUTC['dhdEnd'];                             // DHD end = rest start
-            }
-
-            // Read-only display of Block In + 30m
-            const r30 = document.getElementById('restStart30Disp');
-            if(r30) {
-                if(blockIn) {
-                    const rs = new Date(blockIn.getTime() + 30*60000);
-                    const rsL = new Date(rs.getTime() + restTzVal()*3600000);
-                    r30.innerHTML = `${pad(rsL.getUTCHours())}${pad(rsL.getUTCMinutes())} L · ${pad(rs.getUTCHours())}${pad(rs.getUTCMinutes())}z`;
-                } else { r30.innerText = '請先輸入 Block In'; }
-            }
-
-            // Default Next FDP Start = Rest Start + 12h (until the user edits it)
-            if(restStart && !gNextReportManual) {
-                const auto = new Date(restStart.getTime() + 12*3600000);
-                parsedTimesUTC['nextReport'] = auto;
-                renderFieldFromUTC('nextReport'); setBadge('nextReport');
-            }
-            const nextReport = parsedTimesUTC['nextReport'];
-            if(restStart && nextReport && nextReport > restStart) {
-                restEnd = nextReport; restValid = true;
-                actRest = (restEnd - restStart)/60000;
-            }
-        } else {
-            const hotelIn = parsedTimesUTC['hotelIn'];
-            const hotelOut = parsedTimesUTC['hotelOut'];
-            if(hotelIn && hotelOut && hotelOut > hotelIn) {
-                restStart = hotelIn; restEnd = hotelOut; restValid = true;
-                actRest = (restEnd - restStart)/60000;
-            }
-        }
-
-        const ftH = actFT / 60;
-        let minRestH = 0;
-        if(crew === "2") minRestH = (ftH <= 8) ? 10 : 18;
-        else if(crew === "3") minRestH = (ftH <= 8) ? 10 : (ftH <= 12 ? 18 : 24);
-        else minRestH = (ftH <= 8) ? 10 : (ftH <= 16 ? 18 : 22);
-        minRest = minRestH * 60;
-
-        // Effective required rest = max of all applicable rules
-        reqRest = minRest; reqReason = '';
-        const cand = [];
-        if(document.getElementById('timeDiff6h').checked && currentLocation === 'home') cand.push([48*60, '時差≥6h且停留>48h']);
-        const woclDays = parseInt((document.querySelector('input[name="woclDays"]:checked')||{}).value) || 0;
-        const woclExempt = document.getElementById('woclExempt').checked;
-        if(ulr && currentLocation !== 'home') cand.push([48*60, 'ULR 外站停留 48h（至少 2 個 local nights）']);
-        if(woclDays >= 4) { /* 不可派遣：由 ruleNotes 與狀態列標示 */ }
-        else if(!woclExempt && woclDays >= 3) cand.push([54*60, '連續3日觸及WOCL']);
-        else if(!woclExempt && woclDays >= 2) cand.push([34*60, '連續2日觸及WOCL']);
-        cand.forEach(([v, r]) => { if(v > reqRest) { reqRest = v; reqReason = r; } });
-    }
-
-    // Actual Rest card
-    let restBad = null;
-    if(restOn && restValid) {
-        cardRest.classList.remove('hide-initially');
-        restBad = updateCard('Rest', actRest, reqRest, true);
-        const exEl = document.getElementById('exemptionInfo');
-        if(reqRest > minRest) { exEl.classList.remove('hidden'); exEl.innerHTML = `加嚴休息需求：需 ${fmt(reqRest)}（${reqReason}）`; }
-        else exEl.classList.add('hidden');
-    } else {
-        cardRest.classList.add('hide-initially');
-        document.getElementById('exemptionInfo').classList.add('hidden');
-    }
-
-    // ---- 外站最早 STD 推算 ----
-    gOutPlan = null;
-    const osRes = document.getElementById('osResult'), osBtn = document.getElementById('osApply');
-    if(osRes) {
-        const hMin = parseInt(document.getElementById('osHotelMin').value), gMin = parseInt(document.getElementById('osGateMin').value);
-        const prep = parseInt((document.querySelector('input[name="osPrep"]:checked')||{}).value) || 60;
-        if(restOn && currentLocation !== 'home' && blockIn && !isNaN(hMin) && !isNaN(gMin)) {
-            const rs = new Date(blockIn.getTime() + (30 + hMin)*60000);
-            const leave = new Date(rs.getTime() + reqRest*60000);
-            const rep = new Date(leave.getTime() + gMin*60000);
-            const std = new Date(rep.getTime() + prep*60000);
-            const off = restTzVal()*3600000;
-            const L = d => { const x = new Date(d.getTime() + off); return `${x.getUTCMonth()+1}/${x.getUTCDate()} ${pad(x.getUTCHours())}${pad(x.getUTCMinutes())}L`; };
-            const Z = d => `${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}z`;
-            const line = (k, d, strong, sub) => `<div class="flex justify-between items-baseline gap-2 ${strong ? 'text-sky-900 font-extrabold text-base' : 'text-slate-700'}"><span class="font-sans font-bold text-[0.8rem] leading-tight">${k}${sub ? `<br><span class="text-[0.65rem] text-slate-500">${sub}</span>` : ''}</span><span class="whitespace-nowrap">${L(d)} · ${Z(d)}</span></div>`;
-            osRes.innerHTML = line('休息開始', rs, false, '到飯店') + line('最早離開飯店', leave, false, `RP ${fmt(reqRest)}`) + line('最早報到', rep) + line('最早 STD', std, true);
-            gOutPlan = { rs, leave };
-            osBtn.classList.remove('hidden');
-        } else {
-            osRes.textContent = currentLocation === 'home' ? '—' : '輸入 BLK IN 與兩段交通時間後計算';
-            osBtn.classList.add('hidden');
-        }
-    }
-
-    // ---- 規則提醒 ----
-    const notes = [];
-    const woclDaysN = parseInt((document.querySelector('input[name="woclDays"]:checked')||{}).value) || 0;
-    const woclBan = restOn && woclDaysN >= 4;
-    if(woclBan) notes.push(['bad', '連續超過 3 天碰到 02:00–05:00：<b>不可派遣</b>（14 小時休息豁免不適用於此上限）。']);
-    if(ulr) notes.push(['bad', `ULR（單一航段 FT ≥ 16）：改用 4.8 休息規定，不用表中 RP。外站 48h 至少 2 個 local nights；任務結束後連續 4 個 local nights。`]);
-    else if(ulrMaybe) notes.push(['warn', 'FT ≥ 16：若是單一不落地航段屬 ULR，改用 4.8 休息規定。']);
-    if(crew !== '2' && actFT <= 8*60 && actFDP !== null && actFDP > 14*60) notes.push(['warn', `${crew === '3' ? '加強' : '雙飛'}組員 FT ≤ 8 但 FDP ${fmt(Math.round(actFDP))} > 14：不可直接用 RP 10，<b>先向 CRS 確認 RP</b>（表格說明 ①）。`]);
-    if(extPic > 0) notes.push(['warn', 'FDP +2：僅限天災等不可抗力造成轉降且 PIC 核准；PIC 不可強迫組員同意延長。']);
-    if(restOn && currentLocation === 'home' && document.getElementById('timeDiff6h').checked) notes.push(['warn', '長時差停留返回基地：48 小時內不得派遣飛行（例外：飛回原停留地或與其時差 3 小時內；DHD 可派但先給最低休息）。']);
-    const nl = document.getElementById('ruleNotes');
-    if(nl) {
-        nl.innerHTML = notes.map(([t, h]) => `<li class="${t === 'bad' ? 'text-red-700' : ''}">${t === 'bad' ? '⛔' : '⚠️'} ${h}</li>`).join('');
-        nl.classList.toggle('hidden', !notes.length);
-    }
-    renderCrewRules();
-
-    // ---- WOCL detection (uses actual FDP end if available, else max FDP end) ----
-    const dutyEnd = fdpEndUTC || maxFDPEnd;
-    let touchesWOCL = false;
-    const offsetMs = baseOffset * 3600000;
-    const localStart = new Date(report.getTime() + offsetMs);
-    const localEnd = new Date(dutyEnd.getTime() + offsetMs);
-    let checkTime = new Date(localStart);
-    checkTime.setUTCHours(0,0,0,0);
-    for(let i=0; i<4; i++) {
-        let woclStart = new Date(checkTime.getTime() + 2*3600000);
-        let woclEnd = new Date(checkTime.getTime() + 5*3600000);
-        if(localStart < woclEnd && localEnd > woclStart) { touchesWOCL = true; break; }
-        checkTime.setDate(checkTime.getDate() + 1);
-    }
-    const wBox = document.getElementById('woclAlert');
-    if(touchesWOCL) wBox.classList.remove('hide-initially'); else wBox.classList.add('hide-initially');
-
-    // ---- Timelines ----
-    const hasActual = (actFDP !== null);
-    drawTimelineEngine('timelineFDP', report, dutyEnd, hasActual ? actFDP : 0,
-                       maxFDP, false, null, baseOffset, extPic, true, hasActual);
-
-    const restWrap = document.getElementById('timelineRest');
-    const fdpWrap = document.getElementById('timelineFDP');
-    if(restOn && restValid) {
-        restWrap.style.display = '';
-        fdpWrap.classList.remove('rounded-b-lg');
-        drawTimelineEngine('timelineRest', restStart, restEnd, actRest, reqRest, false, null, 0, 0, false, true);
-    } else {
-        restWrap.innerHTML = '';
-        restWrap.style.display = 'none';
-        fdpWrap.classList.add('rounded-b-lg');
-    }
-
-    // ---- Sector limit (FOM 4.7.5 D: 4 sectors, 6 if diverted) ----
-    const diverted = !!(document.getElementById('p2Diverted') && document.getElementById('p2Diverted').checked);
-    const sectorLimit = diverted ? 6 : 4;
-    const enP2on = document.getElementById('enableP2').checked;
-    let secCount = null;
-    if(enP2on) secCount = p2SectorCount;
-    else if(document.querySelector('input[name="btMode"]:checked').value === 'sector') secCount = sectorCount;
-    const sectorBad = (secCount !== null) && (secCount > sectorLimit);
-    const sWarn = document.getElementById('p2SectorWarn');
-    if(sWarn) {
-        if(enP2on && sectorBad) { sWarn.classList.remove('hidden'); sWarn.innerText = `⚠️ 航段數 ${secCount} 超過上限 ${sectorLimit}（${diverted ? '改航' : '正常'}）`; }
-        else sWarn.classList.add('hidden');
-    }
-
-    // ---- Compliance status bar ----
-    updateStatusBar({ fdpBad, ftBad, restBad, wocl: touchesWOCL, secCount, sectorLimit, sectorBad, hardBad: woclBan || ulr, soft: notes.length > 0 });
-}
-
-function updateStatusBar(s) {
-    const setChip = (id, state, label) => { const el = document.getElementById(id); if(!el) return; el.className = 'status-chip ' + state; el.innerText = label; };
-    setChip('chFDP',  s.fdpBad === null ? 'na' : (s.fdpBad ? 'bad' : 'ok'),  'FDP '  + (s.fdpBad === null ? '—' : (s.fdpBad ? '✗' : '✓')));
-    setChip('chFT',   s.ftBad ? 'bad' : 'ok',                                 'FT '   + (s.ftBad ? '✗' : '✓'));
-    setChip('chRest', s.restBad === null ? 'na' : (s.restBad ? 'bad' : 'ok'), 'REST ' + (s.restBad === null ? '—' : (s.restBad ? '✗' : '✓')));
-    setChip('chWOCL', s.wocl ? 'warn' : 'ok',                                 'WOCL ' + (s.wocl ? '!' : '✓'));
-    setChip('chSec',  s.secCount === null ? 'na' : (s.sectorBad ? 'bad' : 'ok'), 'SEC ' + (s.secCount === null ? '—' : (s.secCount + '/' + s.sectorLimit)));
-    const anyBad = s.fdpBad || s.ftBad || s.restBad || s.sectorBad || s.hardBad;
-    const ov = document.getElementById('stOverall');
-    if(!ov) return;
-    if(anyBad) { ov.className = 'status-chip bad'; ov.innerText = '違規 CHECK'; }
-    else if(s.wocl || s.soft) { ov.className = 'status-chip warn'; ov.innerText = '注意 CAUTION'; }
-    else { ov.className = 'status-chip ok'; ov.innerText = '合規 OK'; }
-}
-
-function drawTimelineEngine(containerId, start, end, actMins, limMins, hasDHD, dhdEnd, offset, extPic, isFDP, hasActual = true) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = "";
-    
-    const visualEnd = (isFDP && hasDHD && dhdEnd && dhdEnd > end) ? dhdEnd : end;
-    const cvsStartMs = start.getTime() - 60*60000;
-    const idealEndMs = Math.max(visualEnd.getTime(), start.getTime() + limMins*60000);
-    const cvsEndMs = idealEndMs + 120*60000;
-    const totalMin = (cvsEndMs - cvsStartMs) / 60000;
-
-    const getX = (d) => ((d.getTime() - cvsStartMs)/60000 / totalMin) * 100;
-    const getW = (mins) => (mins / totalMin) * 100;
-
-    const addBlock = (dStart, mins, txt, cls) => {
-        const x = getX(dStart), w = getW(mins);
-        if(x >= 100 || x + w <= 0) return;
-        const safeX = Math.max(0, x), safeW = Math.min(100 - safeX, w - (safeX - x));
-        const d = document.createElement('div');
-        d.className = "block " + cls;
-        d.style.left = safeX + "%"; d.style.width = safeW + "%";
-        d.innerHTML = txt; container.appendChild(d);
-    };
-
-    const fT = (d) => `${d.getUTCMonth()+1}/${d.getUTCDate()}\n${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}z`;
-    const addTick = (d, txt, special = false) => {
-        const x = getX(d); if(x < 0 || x > 100) return;
-        const t = document.createElement('div'); t.className = "tick"; t.style.left = x+"%"; container.appendChild(t);
-        const l = document.createElement('div'); l.className = "tick-label"; 
-        if(special) l.style.fontWeight = 'bold';
-        if(x < 5) { l.style.left = "0%"; l.style.transform = "none"; }
-        else if(x > 95) { l.style.right = "0%"; l.style.left = "auto"; l.style.transform = "none"; }
-        else { l.style.left = x+"%"; }
-        l.innerHTML = txt; container.appendChild(l);
-    };
-
-    if(isFDP) {
-        const offsetMs = offset * 3600000;
-        let iterTime = new Date(cvsStartMs + offsetMs);
-        iterTime.setUTCHours(0,0,0,0);
-        for(let i=0; i<4; i++) {
-            let wStartLocal = new Date(iterTime.getTime() + 2*3600000), wEndLocal = new Date(iterTime.getTime() + 5*3600000);
-            let wStartUTC = new Date(wStartLocal.getTime() - offsetMs), wEndUTC = new Date(wEndLocal.getTime() - offsetMs);
-            if(wEndUTC.getTime() > cvsStartMs && wStartUTC.getTime() < cvsEndMs) {
-                let s = new Date(Math.max(wStartUTC.getTime(), cvsStartMs)), e = new Date(Math.min(wEndUTC.getTime(), cvsEndMs));
-                let dur = (e - s)/60000;
-                if(dur > 0) {
-                    let d = document.createElement('div'); d.className = "block bg-wocl";
-                    d.style.left = getX(s) + "%"; d.style.width = getW(dur) + "%"; d.style.height = "100%"; d.style.top = "0";
-                    if(dur > 30) { let lbl = document.createElement('div'); lbl.className = "wocl-label"; lbl.innerText = "WOCL"; d.appendChild(lbl); }
-                    container.appendChild(d);
-                }
-            }
-            iterTime.setDate(iterTime.getDate() + 1);
-        }
-        
-        let baseMax = limMins - extPic;
-        addBlock(start, baseMax, `Max ${fmt(baseMax)}`, "bg-mfdp");
-        if(extPic > 0) addBlock(new Date(start.getTime() + baseMax*60000), extPic, `PIC +2h`, "bg-ext");
-        if(hasActual && actMins > 0) {
-            addBlock(start, actMins, `Actual ${fmt(actMins)}`, "bg-fdp" + (actMins > limMins ? " violation":""));
-        }
-        if(hasActual && hasDHD && dhdEnd) {
-            const dhdDur = (dhdEnd - end)/60000;
-            addBlock(end, dhdDur, `DHD`, "bg-dhd");
-        }
-
-        addTick(start, "RPT\n"+fT(start));
-        if(hasActual) addTick(end, "END\n"+fT(end));
-        if(hasActual && hasDHD && dhdEnd) addTick(dhdEnd, "DHD\n"+fT(dhdEnd));
-        const maxFDPTime = new Date(start.getTime() + limMins * 60000);
-        addTick(maxFDPTime, `<span style="color:#2563eb">MAX</span>\n${fT(maxFDPTime)}`, true);
-    } else {
-        addBlock(start, limMins, `Req ${fmt(limMins)}`, "bg-rest-req");
-        addBlock(start, actMins, `Act Rest ${fmt(actMins)}`, "bg-rest-act" + (actMins < limMins ? " violation":""));
-        addTick(start, "START\n"+fT(start));
-        addTick(end, "NEXT\n"+fT(end));
-    }
-}
-
-window.addEventListener('DOMContentLoaded', initApp);
-window.addEventListener('DOMContentLoaded', () => { try { renderCrewRules(); } catch (e) {} });
-</script>
 <!-- ===== 4.7.5 規定速查（依「飛時」整理文件：FOM R19-TR02、CAR 07-02A） ===== -->
 <style>
 #rules-view { position: fixed; inset: 0; z-index: 9999; background: #f8fafc; display: flex; flex-direction: column; }
@@ -1863,7 +285,7 @@ window.addEventListener('DOMContentLoaded', () => { try { renderCrewRules(); } c
 #rules-body table.rt { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; margin: 8px 0; }
 #rules-body table.rt th, #rules-body table.rt td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
 #rules-body table.rt th { background: #e2e8f0; font-weight: 800; }
-#rules-body .crew-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+#rules-body .crew-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
 @media (min-width: 820px) { #rules-body .crew-grid { grid-template-columns: repeat(3, 1fr); } }
 #rules-body .cc { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
 #rules-body .cc h4 { margin: 0; padding: 8px 12px; background: #0f172a; color: #fff; font-size: 15px; font-weight: 900; }
@@ -2055,6 +477,442 @@ window.addEventListener('DOMContentLoaded', () => { try { renderCrewRules(); } c
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden) rulesClose(); });
 })();
+</script>
+
+<script>
+/* ==CORE== 純計算（時間單位：UTC 分鐘；不碰畫面，方便單獨測試） */
+const H = 60, DAY = 1440;
+const CREW = {
+    '2': { zh: '標準', en: 'Single', ft: { yes: 10, no: 10 }, fdp: 14, rp: [[8, 10], [10, 18]] },
+    '3': { zh: '加強', en: 'Multiple', ft: { yes: 16, no: 12 }, fdp: 18, rp: [[8, 10], [12, 18], [16, 24]] },
+    '4': { zh: '雙飛', en: 'Double', ft: { yes: 18, no: 12 }, fdp: 24, rp: [[8, 10], [16, 18], [18, 22]] }
+};
+const _dtf = {};
+function tzParts(u, tz) {   // UTC 分鐘 → 當地年月日時分
+    const f = _dtf[tz] || (_dtf[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }));
+    const o = {}; f.formatToParts(new Date(u * 60000)).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; });
+    return { y: o.year, mo: o.month, d: o.day, h: o.hour % 24, mi: o.minute };
+}
+function tzOffset(u, tz) { const p = tzParts(u, tz); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) / 60000 - u; }
+function toUTC(y, mo, d, min, tz) {   // 當地 → UTC 分鐘（自動處理夏令時間）
+    const g = Date.UTC(y, mo - 1, d) / 60000 + min;
+    let u = g - tzOffset(g, tz);
+    return g - tzOffset(u, tz);
+}
+function nextAt(after, min, tz) {   // after 之後第一次出現的這個時刻 → 不用再問日期
+    const p = tzParts(after, tz);
+    let u = toUTC(p.y, p.mo, p.d, min, tz);
+    if (u < after) u = toUTC(p.y, p.mo, p.d + 1, min, tz);
+    return u;
+}
+function tzGap(u, a, b) { let d = Math.abs(tzOffset(u, a) - tzOffset(u, b)) % DAY; return Math.min(d, DAY - d); }
+function touchesWOCL(s, e, tz) {   // 起飛地當地 02:00–05:00
+    const p = tzParts(s, tz);
+    for (let i = 0; i <= Math.ceil((e - s) / DAY) + 1; i++) {
+        if (s < toUTC(p.y, p.mo, p.d + i, 5 * H, tz) && e > toUTC(p.y, p.mo, p.d + i, 2 * H, tz)) return true;
+    }
+    return false;
+}
+function localNightsEnd(s, n, tz) {   // 休滿 n 個 local night（當地 22:00–08:00 之間連續 8 小時）的最早時刻
+    const p = tzParts(s, tz);
+    for (let i = -1; i < 40; i++) {
+        const from = Math.max(s, toUTC(p.y, p.mo, p.d + i, 22 * H, tz)), to = toUTC(p.y, p.mo, p.d + i + 1, 8 * H, tz);
+        if (from + 8 * H <= to && --n === 0) return from + 8 * H;
+    }
+    return s;
+}
+function calc(i) {
+    const C = CREW[i.crew], r = { notes: [] };
+    r.ftMax = C.ft[i.crew === '2' ? 'yes' : i.class1] * H;
+    r.fdpMax = C.fdp * H;
+    const split = i.split && i.split.min > 180 ? i.split : null;
+    let allow = r.fdpMax;                                    // 從報到起最多可以用掉的時間
+    if (i.divert && i.crew === '3') allow += 2 * H;
+    if (split) allow += split.when === 'before' ? split.min : Math.floor(split.min / 2);
+    r.allow = Math.min(allow, 24 * H);
+    r.secMax = i.divert ? 6 : 4;
+    r.latestEnd = i.report != null ? i.report + r.allow : null;
+
+    // 航段
+    const S = i.sectors, done = S.length > 0 && S.every(s => s.bt > 0);
+    r.ft = S.reduce((a, s) => a + (s.bt || 0), 0);
+    r.ftBad = r.ft > r.ftMax;
+    r.secBad = S.length > r.secMax;
+    r.total = done ? S.reduce((a, s, k) => a + s.bt + (k < S.length - 1 ? s.ta : 0), 0) : null;
+    r.latestOut = null; r.out = null;
+    if (done && r.latestEnd != null) {
+        let t = r.latestEnd; r.latestOut = [];
+        for (let k = S.length - 1; k >= 0; k--) { t -= S[k].bt; r.latestOut[k] = t; if (k) t -= S[k - 1].ta; }
+    }
+    if (done && i.std != null) {
+        let t = i.std; r.out = [];
+        S.forEach((s, k) => { r.out.push({ out: t, in: t + s.bt }); t += s.bt + (k < S.length - 1 ? s.ta : 0); });
+        if (r.latestOut) r.margin = r.latestOut[0] - i.std;
+    }
+    r.blkIn = i.blkIn != null ? i.blkIn : (r.out ? r.out[r.out.length - 1].in : null);
+    if (r.blkIn == null || i.report == null) return r;
+
+    // 執勤結束
+    r.dutyEnd = r.blkIn + 30;
+    if (i.after && i.after.type !== 'none' && i.after.end != null) r.dutyEnd = Math.max(r.dutyEnd, i.after.end);
+    const before = split && split.when === 'before' ? split.min : 0;
+    r.fdpEnd = i.after && i.after.type === 'other' && i.after.end != null ? Math.max(r.blkIn, i.after.end) : r.blkIn;
+    r.fdp = r.fdpEnd - i.report - before;
+    r.fdpBad = r.fdpEnd > r.latestEnd;
+    const fdpForRp = (i.after && i.after.type !== 'none' && i.after.end != null ? Math.max(r.blkIn, i.after.end) : r.blkIn) - i.report - before;
+    r.wocl = touchesWOCL(i.report, r.fdpEnd, i.depTz);
+    if (!(r.ft > 0)) return r;
+
+    // 休息
+    r.restStart = i.base ? r.dutyEnd : (i.hotelMin != null ? r.dutyEnd + i.hotelMin : null);
+    const row = C.rp.find(x => r.ft <= x[0] * H) || C.rp[C.rp.length - 1];
+    r.ulr = S.some(s => s.bt >= 16 * H) || !!i.ulrRoute;
+    const cand = [];
+    if (!r.ulr) cand.push({ min: row[1] * H, why: 'ft' });
+    else if (!i.base) cand.push({ min: 48 * H, why: 'ulrOut', nights: 2 });
+    else cand.push({ min: 0, why: 'ulrBase', nights: 4 });
+    r.ban = false;
+    if (r.wocl) {
+        if (i.woclDay >= 4) r.ban = true;
+        else if (i.woclDay >= 2) cand.push(i.woclExempt ? { min: 14 * H, why: 'wocl14' } : { min: (i.woclDay === 3 ? 54 : 34) * H, why: 'wocl' + i.woclDay });
+    }
+    if (i.longTz && !i.longTzEx) cand.push({ min: 48 * H, why: 'tz48' });
+    r.crs = i.crew !== '2' && !r.ulr && r.ft <= 8 * H && fdpForRp > 14 * H;
+    const at = r.restStart != null ? r.restStart : r.dutyEnd;
+    cand.forEach(c => { c.end = Math.max(at + c.min, c.nights ? localNightsEnd(at, c.nights, i.restTz) : 0); });
+    const top = cand.reduce((a, b) => (b.end > a.end ? b : a));
+    r.why = top.why; r.rest = top.end - at; r.cand = cand;
+    if (r.restStart == null) return r;
+    r.restEnd = top.end;
+    if (i.base) r.earliest = r.restEnd;
+    else if (i.gateMin != null) { r.earliest = r.restEnd + i.gateMin; r.earliestStd = r.earliest + i.prep; }
+    if (r.earliest != null && i.next != null) r.nextGap = i.next - r.earliest;
+    return r;
+}
+/* ==/CORE== */
+
+/* ===== 機場（營運規範 Part C 6.4 ＋ 土魯斯）：代碼|名稱|時區 ===== */
+const AP_SRC = [
+['台灣', 60, 'TPE|桃園|Asia/Taipei,RMQ|台中|Asia/Taipei,KHH|高雄|Asia/Taipei,TSA|松山|Asia/Taipei,TNN|台南|Asia/Taipei'],
+['日本', 60, 'NRT|東京成田|Asia/Tokyo,HND|東京羽田|Asia/Tokyo,KIX|大阪關西|Asia/Tokyo,UKB|神戶|Asia/Tokyo,NGO|名古屋|Asia/Tokyo,CTS|札幌|Asia/Tokyo,HKD|函館|Asia/Tokyo,SDJ|仙台|Asia/Tokyo,FUK|福岡|Asia/Tokyo,KMJ|熊本|Asia/Tokyo,OKA|沖繩|Asia/Tokyo,SHI|下地島|Asia/Tokyo,ISG|石垣|Asia/Tokyo,TAK|高松|Asia/Tokyo,TKS|德島|Asia/Tokyo,KOJ|鹿兒島|Asia/Tokyo,NGS|長崎|Asia/Tokyo,KMQ|小松|Asia/Tokyo,KIJ|新潟|Asia/Tokyo'],
+['韓國', 60, 'PUS|釜山|Asia/Seoul,CJU|濟州|Asia/Seoul,ICN|首爾仁川|Asia/Seoul,GMP|首爾金浦|Asia/Seoul,TAE|大邱|Asia/Seoul'],
+['港澳', 60, 'HKG|香港|Asia/Hong_Kong,MFM|澳門|Asia/Macau'],
+['東南亞', 60, 'BKK|曼谷|Asia/Bangkok,DMK|曼谷廊曼|Asia/Bangkok,CNX|清邁|Asia/Bangkok,UTP|烏塔堡|Asia/Bangkok,HKT|普吉|Asia/Bangkok,SIN|新加坡|Asia/Singapore,KUL|吉隆坡|Asia/Kuala_Lumpur,PEN|檳城|Asia/Kuala_Lumpur,KCH|古晉|Asia/Kuala_Lumpur,BKI|亞庇|Asia/Kuala_Lumpur,BWN|汶萊|Asia/Brunei,SGN|胡志明市|Asia/Ho_Chi_Minh,HAN|河內|Asia/Ho_Chi_Minh,DAD|峴港|Asia/Ho_Chi_Minh,PQC|富國島|Asia/Ho_Chi_Minh,CXR|芽莊|Asia/Ho_Chi_Minh,MNL|馬尼拉|Asia/Manila,CRK|克拉克|Asia/Manila,CEB|宿霧|Asia/Manila,DVO|達沃|Asia/Manila,CGK|雅加達|Asia/Jakarta,KJT|克塔賈蒂|Asia/Jakarta,SUB|泗水|Asia/Jakarta,DPS|峇里島|Asia/Makassar,UPG|望加錫|Asia/Makassar,BIK|比亞克|Asia/Jayapura,KTI|金邊|Asia/Phnom_Penh,RGN|仰光|Asia/Yangon'],
+['美國、加拿大', 70, 'LAX|洛杉磯|America/Los_Angeles,SFO|舊金山|America/Los_Angeles,SEA|西雅圖|America/Los_Angeles,ONT|安大略|America/Los_Angeles,PHX|鳳凰城|America/Phoenix,OAK|奧克蘭（加州）|America/Los_Angeles,SMF|沙加緬度|America/Los_Angeles,PDX|波特蘭|America/Los_Angeles,LAS|拉斯維加斯|America/Los_Angeles,TUS|土桑|America/Phoenix,YVR|溫哥華|America/Vancouver,ANC|安克拉治|America/Anchorage,FAI|費爾班克斯|America/Anchorage,CDB|冷灣|America/Anchorage,AKN|金薩門|America/Anchorage,SYA|謝米亞|America/Adak,HNL|檀香山|Pacific/Honolulu'],
+['歐洲', 70, 'PRG|布拉格|Europe/Prague,VIE|維也納|Europe/Vienna,LNZ|林茲|Europe/Vienna,MUC|慕尼黑|Europe/Berlin,BER|柏林|Europe/Berlin,WAW|華沙|Europe/Warsaw,HEL|赫爾辛基|Europe/Helsinki,ARN|斯德哥爾摩|Europe/Stockholm,TLS|土魯斯|Europe/Paris,IST|伊斯坦堡|Europe/Istanbul,ESB|安卡拉|Europe/Istanbul'],
+['澳洲、紐西蘭', 70, 'SYD|雪梨|Australia/Sydney,AKL|奧克蘭（紐西蘭）|Pacific/Auckland,CHC|基督城|Pacific/Auckland,BNE|布里斯本|Australia/Brisbane,CNS|凱恩斯|Australia/Brisbane,MEL|墨爾本|Australia/Melbourne,CBR|坎培拉|Australia/Sydney,DRW|達爾文|Australia/Darwin'],
+['太平洋', 60, 'GUM|關島|Pacific/Guam,SPN|塞班|Pacific/Saipan,ROR|帛琉|Pacific/Palau,POM|摩士比港|Pacific/Port_Moresby,MDY|中途島|Pacific/Midway,AWK|威克島|Pacific/Wake'],
+['中東、中亞、印度、俄羅斯', 60, 'DXB|杜拜|Asia/Dubai,AUH|阿布達比|Asia/Dubai,DOH|杜哈|Asia/Qatar,MCT|馬斯喀特|Asia/Muscat,IKA|德黑蘭|Asia/Tehran,GYD|巴庫|Asia/Baku,TBS|提比里斯|Asia/Tbilisi,KHI|喀拉蚩|Asia/Karachi,LHE|拉合爾|Asia/Karachi,DEL|德里|Asia/Kolkata,BOM|孟買|Asia/Kolkata,CCU|加爾各答|Asia/Kolkata,MAA|清奈|Asia/Kolkata,AMD|亞美達巴德|Asia/Kolkata,KHV|哈巴羅夫斯克|Asia/Vladivostok,YKS|雅庫次克|Asia/Yakutsk,HTA|赤塔|Asia/Chita,BTK|布拉次克|Asia/Irkutsk,OVB|新西伯利亞|Asia/Novosibirsk,NJC|下瓦爾托夫斯克|Asia/Yekaterinburg,PEE|彼爾姆|Asia/Yekaterinburg']
+];
+const AP = {};
+const AP_OPTS = AP_SRC.map(([g, prep, list]) => `<optgroup label="${g}">` + list.split(',').map(x => {
+    const [c, n, tz] = x.split('|'); AP[c] = { c, n, tz, prep, tw: g === '台灣' };
+    return `<option value="${c}">${c} ${n}</option>`;
+}).join('') + '</optgroup>').join('');
+
+/* ===== 狀態 ===== */
+const $ = id => document.getElementById(id), $$ = s => [...document.querySelectorAll(s)];
+const KEY = 'fdp_v7';
+const p2 = n => String(n).padStart(2, '0');
+function today() { const p = tzParts(Date.now() / 60000, 'Asia/Taipei'); return `${p.y}-${p2(p.mo)}-${p2(p.d)}`; }
+function blank() {
+    return { tz: 'L', crew: '2', c1: 'yes', dep: 'TPE', date: today(), rep: '', std: '', n: 2,
+        sec: [{ to: '', bt: '', ta: '1:00' }, { to: 'TPE', bt: '', ta: '1:00' }, ...[3, 4, 5, 6].map(() => ({ to: '', bt: '', ta: '1:00' }))],
+        divert: false, split: false, splitWhen: 'after', splitDur: '', blk: '', place: '', hotel: '', gate: '', wday: '1', wex: false,
+        long: false, longEx: false, after: 'none', afterEnd: '', ulr: false, nDate: '', nRep: '', prep: '', demo: false };
+}
+let S = blank();
+try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Date.now() - o.at < 3 * 864e5) S = Object.assign(blank(), o.s); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), s: S })); } catch (e) {} }
+
+/* ===== 時間 ===== */
+const hm = v => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const clock = v => { const x = hm(v); return x != null && x < DAY ? x : null; };
+const int = v => /^\d+$/.test(v) ? +v : null;
+const dur = m => `${Math.floor(m / 60)}:${p2(Math.round(m) % 60)}`;
+const hrs = m => m % 60 ? dur(m) : String(m / 60);
+const zoneOf = c => S.tz === 'Z' || !AP[c] ? 'UTC' : AP[c].tz;
+const WK = '日一二三四五六';
+const fT = (u, tz) => { const p = tzParts(u, tz); return `${p2(p.h)}:${p2(p.mi)}`; };
+const fD = (u, tz) => { const p = tzParts(u, tz); return `${p.mo}/${p.d}（${WK[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()]}）`; };
+const iso = (u, tz) => { const p = tzParts(u, tz); return `${p.y}-${p2(p.mo)}-${p2(p.d)}`; };
+const fromISO = (d, min, tz) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m && min != null ? toUTC(+m[1], +m[2], +m[3], min, tz) : null; };
+const L = c => `${AP[c].n}時間`;
+// 主要顯示＝右上選的時間，另一種放小字
+function when(u, c) {
+    const z = S.tz === 'Z' || !AP[c], a = z ? 'UTC' : AP[c].tz, o = z && AP[c] ? AP[c].tz : 'UTC', day = fD(u, a), od = fD(u, o);
+    return { main: fT(u, a), day, tag: z ? 'UTC' : L(c), alt: AP[c] ? `${z ? L(c) : 'UTC'} ${od === day ? '' : od.replace(/（.*/, ' ')}${fT(u, o)}` : '' };
+}
+const say = m => { const h = Math.floor(m / 60), n = m % 60; return [h ? h + ' 小時' : '', n || !h ? n + ' 分' : ''].filter(Boolean).join(' '); };
+const big = (u, c) => { const w = when(u, c); return `<div class="a"><small>${w.day}</small> ${w.main}</div><div class="b">${w.tag}${w.alt ? '｜' + w.alt : ''}</div>`; };
+const row = (k, u, c) => { const w = when(u, c); return `<div><span>${k}</span><b>${w.day}${w.main}<small>${w.tag}${w.alt ? '｜' + w.alt : ''}</small></b></div>`; };
+const rowT = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+const msg = (t, h) => `<div class="msg ${t}">${h}</div>`;
+
+/* ===== 由畫面資料組出計算輸入 ===== */
+const restAp = () => S.sec[S.n - 1].to;
+const isBase = () => S.place ? S.place === 'base' : !AP[restAp()] || AP[restAp()].tw;
+function read() {
+    const dz = zoneOf(S.dep), ra = restAp(), rz = zoneOf(ra);
+    const rep = fromISO(S.date, clock(S.rep), dz);
+    const after = (base, v, z) => base != null && clock(v) != null ? nextAt(base, clock(v), z) : null;
+    const std = after(rep, S.std, dz);
+    const secs = S.sec.slice(0, S.n).map(s => ({ bt: hm(s.bt) || 0, ta: hm(s.ta) || 0 }));
+    const blk = after(std != null ? std : rep, S.blk, rz);
+    const est = std != null && secs.every(s => s.bt) ? std + secs.reduce((a, s, k) => a + s.bt + (k < S.n - 1 ? s.ta : 0), 0) : null;
+    const end = blk != null ? blk : est;
+    const gap = AP[ra] && AP[ra].tw && rep != null ? tzGap(rep, AP[S.dep].tz, AP[ra].tz) : 0;
+    return { crew: S.crew, class1: S.c1, report: rep, std, sectors: secs, divert: S.divert, split: S.split ? { min: hm(S.splitDur) || 0, when: S.splitWhen } : null,
+        blkIn: blk, after: { type: S.after, end: after(end, S.afterEnd, rz) }, base: isBase(), hotelMin: int(S.hotel), gateMin: int(S.gate),
+        prep: +(S.prep || (AP[ra] || { prep: 60 }).prep), depTz: AP[S.dep].tz, restTz: (AP[ra] || AP.TPE).tz, woclDay: +S.wday, woclExempt: S.wex,
+        longGap: gap, longTz: gap >= 360 && isBase() && S.long, longTzEx: S.longEx, ulrRoute: S.ulr && S.crew !== '2', next: fromISO(S.nDate, clock(S.nRep), rz) };
+}
+
+/* ===== 畫面 ===== */
+const name = c => AP[c] ? c : '？';
+const fromOf = k => k ? S.sec[k - 1].to : S.dep;
+function legs() {
+    let h = '';
+    for (let k = 0; k < S.n; k++) {
+        h += `<div class="leg"><div class="hd">第 ${k + 1} 段　<span data-from="${k}"></span> 飛往</div><div class="two"><select class="in" aria-label="第 ${k + 1} 段目的地" data-sec="${k}" data-f="to"><option value="">選目的地</option>${AP_OPTS}</select><input class="in t" inputmode="numeric" autocomplete="off" aria-label="第 ${k + 1} 段飛行時間" placeholder="飛多久 3:10" data-sec="${k}" data-f="bt" data-dur></div></div>`;
+        if (k < S.n - 1) h += `<div class="ta">地面停留 <input class="in t" inputmode="numeric" autocomplete="off" aria-label="地面停留時間" data-sec="${k}" data-f="ta" data-dur></div>`;
+    }
+    $('legs').innerHTML = h;
+}
+function sync() {   // 狀態 → 輸入欄
+    $$('[data-k]').forEach(e => { const v = S[e.dataset.k]; if (e.type === 'checkbox') e.checked = !!v; else if (e !== document.activeElement && e.value !== v) e.value = v; });
+    $$('[data-sec]').forEach(e => { const v = S.sec[e.dataset.sec][e.dataset.f]; if (e !== document.activeElement && e.value !== v) e.value = v; });
+}
+const cell = (cls, k, v) => `<div class="${cls}"><div class="k">${k}</div><div class="v num">${v}</div><div class="k">小時</div></div>`;
+let R = {}, I = {};
+function update() {
+    I = read(); R = calc(I);
+    const C = CREW[S.crew], ra = restAp(), okRa = !!AP[ra], base = I.base;
+    if (!S.nDate && R.earliest != null) { S.nDate = iso(R.earliest, zoneOf(ra)); I = read(); R = calc(I); }
+
+    // 選項狀態
+    const auto = { place: base ? 'base' : 'out', prep: String(I.prep) };
+    $$('[data-set]').forEach(b => { const on = (auto[b.dataset.set] || S[b.dataset.set]) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $$('[data-u]').forEach(e => { const c = e.dataset.u === 'dep' ? S.dep : ra; e.textContent = S.tz === 'Z' || !AP[c] ? 'UTC' : c; });
+    $$('[data-from]').forEach(e => { e.textContent = name(fromOf(+e.dataset.from)); });
+    $('demoBar').hidden = !S.demo;
+    $('c1Box').hidden = S.crew === '2';
+    $('splitBox').hidden = !S.split;
+    $('divertHint').textContent = S.crew === '3' ? 'PIC 核准後 FDP 可 +2 小時，航段最多 6 段' : '航段最多可到 6 段';
+    $('nVal').textContent = S.n; $('nMinus').disabled = S.n <= 1; $('nPlus').disabled = S.n >= 6;
+    $('blkHint').textContent = S.blk || R.out == null ? '' : '沒填就用預計時間';
+    $$('[data-k=blk]')[0].placeholder = !S.blk && R.out ? '預計 ' + fT(R.blkIn, zoneOf(ra)) : '1700';
+    $('outBox').hidden = base;
+    $('woclBox').hidden = !R.wocl; $('wexBox').hidden = S.wday === '1' || S.wday === '4';
+    $('longBox').hidden = !(I.longGap >= 360 && base);
+    $('longTxt').textContent = `在${AP[S.dep].n}停留超過 48 小時（時差 ${hrs(I.longGap)} 小時）`;
+    $('longExBox').hidden = !S.long;
+    $('afterBox').hidden = S.after === 'none'; $('ulrBox').hidden = S.crew === '2';
+    $('prepBox').hidden = base;
+    const cnt = (id, n) => { const e = $(id).querySelector('em'); e.hidden = !n; e.textContent = `已設定 ${n} 項`; };
+    cnt('sp2', S.divert + S.split); cnt('sp4', (S.after !== 'none') + (S.ulr && S.crew !== '2'));
+
+    // 1 限制
+    const rpR = `${C.rp[0][1]}–${C.rp[C.rp.length - 1][1]}`;
+    $('lim').innerHTML = `<div class="g">${cell('cft', '最多飛', R.ftMax / 60)}${cell('cfd', '最多值勤', R.fdpMax / 60)}${cell('crp', '飛完休息', rpR)}</div><div class="more">看詳細說明 ›</div>`;
+
+    // 2 最晚完成
+    const A = (id, cls, h) => { const e = $(id); e.className = 'ans ' + cls; e.innerHTML = h; };
+    const endAp = okRa ? ra : S.dep;
+    if (R.latestEnd == null) A('a2', '', '<div class="q">最晚完成時間</div><div class="wait">填報到時間就會算出來</div>');
+    else {
+        const add = [`報到後 ${hrs(R.allow)} 小時內`];
+        let m = '';
+        if (S.divert && S.crew === '3') m += msg('warn', '已加 2 小時。需 PIC 核准；FT 上限不變。');
+        if (S.split && !(hm(S.splitDur) > 180)) m += msg('warn', '中途休息要超過 3 小時才能延長。');
+        A('a2', R.fdpBad ? 'bad' : 'ok', `<div class="q">最後一段最晚要在這個時間 BLK IN 並關車</div>${big(R.latestEnd, endAp)}<div class="rows">${rowT('可用的值勤時間', add[0])}</div>${m}`);
+    }
+
+    // 3 最晚後推
+    const missing = S.sec.slice(0, S.n).filter(s => !hm(s.bt)).length;
+    let m3 = '';
+    if (R.ftBad) m3 += msg('bad', `總飛行 ${dur(R.ft)}，超過 ${R.ftMax / 60} 小時上限。`);
+    if (R.secBad) m3 += msg('bad', `${S.n} 段，超過每次 FDP 最多 ${R.secMax} 段。`);
+    if (!R.latestOut) A('a3', m3 ? 'bad' : '', `<div class="q">第 1 段最晚後推</div><div class="wait">${R.latestEnd == null ? '先填第 2 步的報到時間' : missing ? `還有 ${missing} 段沒填飛多久` : ''}</div>${m3}`);
+    else {
+        const late = R.margin != null && R.margin < 0;
+        if (R.latestOut[0] < I.report) m3 += msg('bad', '從報到開始飛也來不及，這趟放不進 FDP。');
+        else if (late) m3 += msg('bad', `表定後推已經晚了 ${say(-R.margin)}。`);
+        const bad = m3 !== '';
+        A('a3', bad ? 'bad' : 'ok', `<div class="q">第 1 段最晚 BLK OUT</div>${big(R.latestOut[0], S.dep)}<div class="rows">`
+            + (R.margin >= 0 ? rowT('比表定還能延誤', say(R.margin)) : '')
+            + R.latestOut.slice(1).map((u, k) => row(`第 ${k + 2} 段最晚 BLK OUT`, u, S.sec[k].to)).join('')
+            + rowT('總飛行 FT', `${dur(R.ft)}（上限 ${R.ftMax / 60}）`) + `</div>${m3}`);
+    }
+
+    // 4 休息
+    const WHY = { ft: `總飛行 ${dur(R.ft)}，${C.zh}組員`, ulrOut: 'ULR：48 小時，含 2 個 local nights', ulrBase: 'ULR：任務結束後連續 4 個 local nights', wocl2: '連續 2 天碰到 02:00–05:00', wocl3: '連續 3 天碰到 02:00–05:00', wocl14: '維持 14 小時豁免', tz48: '長時差停留後返回基地' };
+    if (R.rest == null) A('a4', '', `<div class="q">至少要休息</div><div class="wait">${R.latestEnd == null ? '先填第 2 步的報到時間' : missing ? '先填第 3 步每段飛多久' : '填 BLK IN，或在第 3 步填 STD'}</div>`);
+    else {
+        let m = '';
+        if (R.fdpBad) m += msg('bad', `FDP 超過上限 ${say(R.fdpEnd - R.latestEnd)}。`);
+        if (R.ban) m += msg('bad', '連續超過 3 天碰到 02:00–05:00，不可派遣。');
+        if (R.crs) m += msg('warn', 'FT 沒超過 8，但 FDP 超過 14。先向 CRS 確認 RP，不要直接用 10 小時。');
+        if (I.longTz && !I.longTzEx) m += msg('warn', '返回基地後 48 小時內不能飛。DHD 可以，但要先休滿 DHD 的最低休息。');
+        if (R.why === 'ulrOut') m += msg('warn', '只有臨時突發狀況可縮短，最少 24 小時，含 1 個 local night。');
+        if (S.after !== 'none' && I.after.end == null) m += msg('warn', '還沒填落地後的事幾點結束。');
+        if (!okRa) m += msg('warn', '第 3 步最後一段還沒選目的地，目前以 UTC 顯示。');
+        const wait = !base && (I.hotelMin == null || I.gateMin == null);
+        A('a4', R.ban || R.fdpBad ? 'bad' : R.crs ? 'warn' : 'ok', `<div class="q">至少要休息</div><div class="a">${hrs(R.rest)} <small>小時</small></div><div class="b">${WHY[R.why]}</div><div class="rows">`
+            + row(I.blkIn != null ? 'BLK IN' : 'BLK IN（預計）', R.blkIn, ra)
+            + (R.restStart != null ? row(base ? '休息開始' : '到飯店，休息開始', R.restStart, ra) : '')
+            + (R.restEnd != null && !base ? row('最早離開飯店', R.restEnd, ra) : '')
+            + (R.earliest != null ? row('最早可以報到', R.earliest, ra) : '')
+            + rowT('這趟 FDP', `${dur(R.fdp)}（上限 ${hrs(R.allow - (S.split && S.splitWhen === 'before' && hm(S.splitDur) > 180 ? hm(S.splitDur) : 0))}）`)
+            + `</div>${wait ? msg('warn', '填兩段交通時間，就能算出最早幾點可以報到。') : ''}${m}`);
+    }
+
+    // 5 下一趟
+    const gap = R.nextGap;
+    if (R.earliest == null) A('a5', '', `<div class="q">下一趟</div><div class="wait">${R.rest != null ? '先填第 4 步的交通時間' : '前面填完就會比對'}</div>`);
+    else {
+        const ex = `<div class="rows">${row('最早可以報到', R.earliest, ra)}${R.earliestStd != null ? row('最早 STD', R.earliestStd, ra) : ''}</div>`;
+        if (R.ban) A('a5', 'bad', `<div class="q">下一趟</div><div class="a">不可派遣</div><div class="b">連續超過 3 天碰到 02:00–05:00</div>`);
+        else if (gap == null) A('a5', '', `<div class="q">下一趟最早可以報到</div>${big(R.earliest, ra)}<div class="wait" style="margin-top:8px">填下一趟報到時間，就會告訴你要不要改</div>${R.earliestStd != null ? `<div class="rows">${row('最早 STD', R.earliestStd, ra)}</div>` : ''}`);
+        else if (gap < 0) A('a5', 'bad', `<div class="q">休息不夠</div><div class="a">要延後 ${say(-gap)}</div>${ex}`);
+        else A('a5', R.crs ? 'warn' : 'ok', `<div class="q">休息${R.crs ? '（RP 待 CRS 確認）' : '足夠'}</div><div class="a">不用改</div><div class="b">比最低休息多 ${say(gap)}</div>${ex}`);
+    }
+
+    // 底部結論
+    const M = (id, v, cls) => { $(id).className = cls || ''; $(id).querySelector('b').textContent = v; };
+    M('m2', R.latestEnd != null ? fT(R.latestEnd, zoneOf(endAp)) : '—', R.fdpBad ? 'bad' : '');
+    M('m3', R.latestOut ? fT(R.latestOut[0], zoneOf(S.dep)) : '—', R.ftBad || R.secBad || R.margin < 0 || (R.latestOut && R.latestOut[0] < I.report) ? 'bad' : '');
+    M('m4', R.rest != null ? hrs(R.rest) + ' 小時' : '—', R.ban ? 'bad' : R.crs ? 'warn' : '');
+    M('m5', R.ban ? '不可派' : gap == null ? '—' : gap < 0 ? '延後 ' + dur(-gap) : '不用改', R.ban || gap < 0 ? 'bad' : gap == null ? '' : R.crs ? 'warn' : 'ok');
+    timeline(); sync(); save();
+}
+
+/* 時間軸：排列與配色依「執勤時間軸」圖，填上這趟的時間 */
+function timeline() {
+    const ra = restAp(), g = [], out = R.out, last = S.n - 1;
+    const split = S.split && hm(S.splitDur) > 180;
+    g.push({ c: 'prep', n: '報到準備', m: '報到', t: I.report, a: S.dep });
+    if (split && S.splitWhen === 'before') g.push({ c: 'rest', n: '中途休息', x: dur(hm(S.splitDur)) });
+    for (let k = 0; k <= last; k++) {
+        g.push({ c: 'fly', n: `${name(fromOf(k))}→${name(S.sec[k].to)}`, x: hm(S.sec[k].bt) ? '飛 ' + dur(hm(S.sec[k].bt)) : '飛行', m: 'BLK OUT', t: out && out[k].out, a: fromOf(k) });
+        if (k < last) g.push({ c: 'gnd', n: '地面停留', x: S.sec[k].ta, m: 'BLK IN', t: out && out[k].in, a: S.sec[k].to });
+        if (split && S.splitWhen === 'after' && k === 0) g.push({ c: 'rest', n: '含中途休息', x: dur(hm(S.splitDur)) });
+    }
+    const flyEnd = g.length, base = I.base;
+    g.push({ c: 'close', n: '收尾', x: '30 分鐘', m: 'BLK IN 關車', t: R.blkIn, a: ra });
+    const extra = S.after !== 'none';
+    if (extra) g.push({ c: 'opt', n: { dhd: 'DHD', other: '其他勤務', late: '收尾延長' }[S.after] });
+    const duty = g.length;
+    if (!base) g.push({ c: 'tr', n: '交通', x: int(S.hotel) != null ? S.hotel + ' 分' : '', m: '勤務結束', t: R.dutyEnd, a: ra });
+    const restCol = g.length;
+    g.push({ c: 'rest', n: '休息', x: R.rest != null ? `至少 ${hrs(R.rest)} 小時` : '', m: base ? '勤務結束' : '到飯店', t: R.restStart, a: ra });
+    if (!base) g.push({ c: 'tr', n: '交通', x: int(S.gate) != null ? S.gate + ' 分' : '', m: '最早離開飯店', t: R.restEnd, a: ra });
+    g.push({ c: 'prep', n: '下一趟', m: '最早報到', t: R.earliest, a: ra });
+    const col = i => i + 3;   // 1＝標題欄、2＝留白
+    const bar = (r, a, b, color, t, dash) => `<div class="bar" style="grid-row:${r};grid-column:${col(a)}/${col(b)};${dash ? `border:2px dashed ${color};color:${color};background:#fff` : `background:${color}`}"><span>${t}</span></div>`;
+    const lab = (r, t) => `<div class="l" style="grid-row:${r}">${t}</div>`;
+    let h = `<div class="l" style="grid-row:1/7;z-index:2"></div>` + lab(2, '執勤過程') + lab(3, 'FT<br>飛航時間') + lab(4, 'FDP<br>飛航執勤') + lab(5, 'DP<br>執勤期間') + lab(6, 'RP<br>休息');
+    g.forEach((s, i) => {
+        if (s.m) {
+            const w = s.t != null ? when(s.t, s.a) : null;
+            h += `<div class="vl" style="grid-row:3/7;grid-column:${col(i)}"></div><div class="m" style="grid-row:1;grid-column:${col(i)}">${s.m}<b>${w ? w.main : '--:--'}</b><small>${w ? w.day : ''}</small><small>${w ? w.tag : ''}</small></div>`;
+        }
+        h += `<div class="s ${s.c}" style="grid-row:2;grid-column:${col(i)}">${s.n}${s.x ? `<small>${s.x}</small>` : ''}</div>`;
+        if (s.c === 'fly') h += bar(3, i, i + 1, 'var(--ft)', 'FT' + (s.x !== '飛行' ? s.x.replace('飛', '') : ''));
+    });
+    h += bar(4, 0, flyEnd, 'var(--fdp)', 'FDP' + (R.fdp != null ? ` ${dur(R.fdp)}` : '') + '　報到 → 關車');
+    if (S.after === 'other') h += bar(4, flyEnd, duty, 'var(--fdp)', '合計核對上限', true);
+    h += bar(5, 0, duty, 'var(--dp)', 'DP' + (R.dutyEnd != null ? ` ${dur(R.dutyEnd - I.report)}` : '') + '　報到 → 勤務結束');
+    h += bar(6, restCol, restCol + 1, 'var(--rp)', 'RP' + (R.rest != null ? ` ${hrs(R.rest)} 小時` : ''));
+    $('tl').style.gridTemplateColumns = `76px 46px repeat(${g.length}, minmax(88px, 1fr))`;
+    $('tl').innerHTML = h;
+}
+
+/* 第 1 步的全螢幕白話說明 */
+function crewOpen() {
+    const C = CREW[S.crew], c1 = S.crew === '2' ? null : S.c1, ftm = C.ft[c1 || 'yes'];
+    $('crewTitle').textContent = `${S.crew} 人・${C.zh} ${C.en}`;
+    let p = 0; const ftH = R.ft / 60;
+    const rows = C.rp.map(([hi, rp]) => { const on = R.ft > 0 && ftH > p && ftH <= hi; const t = p ? `超過 ${p}，到 ${hi} 小時` : `${hi} 小時以內`; p = hi; return `<tr class="${on ? 'on' : ''}"><td>${t}${on ? '（這趟）' : ''}</td><td class="num">${rp} 小時</td></tr>`; }).join('');
+    const sp = [];
+    if (S.crew === '3') sp.push('<li><b>可以延長嗎？</b>只有天災等不可抗力造成轉降，而且 PIC 核准，FDP 才能 +2 小時。FT 上限不變，PIC 也不能強迫組員同意。</li>');
+    if (S.crew !== '2') sp.push('<li><b>飛不到 8 小時，但值勤超過 14 小時：</b>不要直接用休息 10 小時，先向 CRS 確認。</li><li><b>單一航段飛 16 小時以上（ULR）：</b>不用上面的表。出發前休 48 小時、外站休 48 小時（都要含 2 個 local nights），整個任務結束後休連續 4 個 local nights。</li>');
+    sp.push('<li><b>碰到凌晨 02:00–05:00（起飛地當地時間）：</b>連續 2 天，飛完休 34 小時；連續 3 天，休 54 小時；超過 3 天不可派遣。每次都休滿 14 小時，可免除 34 和 54 小時。</li><li><b>中途休息：</b>在適當住宿處連續休超過 3 小時，可以延長 FDP，總長最多 24 小時。</li>');
+    $('crewBody').innerHTML = `<h3>這種派遣最多可以</h3>
+        <div class="ex cft"><span class="big num">${ftm} 小時</span><b class="t">FT 飛航時間</b><p>飛機為起飛開始移動，到落地後停止。多段就加起來。${c1 ? `<br>有 Class 1：${C.ft.yes} 小時；沒有：${C.ft.no} 小時。` : ''}</p></div>
+        <div class="ex cfd"><span class="big num">${C.fdp} 小時</span><b class="t">FDP 飛航執勤期間</b><p>報到開始，到最後一段停好並關車。報到前緊接的勤務和 DHD 也算。</p></div>
+        <div class="ex" style="background:#f1f5f9"><span class="big num">4 段</span><b class="t">航段</b><p>每次 FDP 最多 4 段；不可抗力轉降時可到 6 段。</p></div>
+        <h3>飛完要休息多久（RP）</h3><table class="rt2"><tr><th>總飛行時間 FT</th><th>至少休息</th></tr>${rows}</table>
+        <ul><li><b>在基地：</b>BLK IN 後 30 分鐘開始算，到下次報到為止。</li><li><b>在外站：</b>到飯店才開始算，離開飯店就停止。交通時間不算休息。</li></ul>
+        <h3>特別情況</h3><ul>${sp.join('')}</ul>
+        <h3>累計上限</h3><table class="rt2"><tr><th>期間</th><th>上限</th></tr>
+        <tr><td>連續 7 日</td><td>${S.crew === '2' ? 'FT 32 小時；' : ''}至少有一次連續休息 30 小時</td></tr><tr><td>連續 30 日</td><td>FT 120 小時；DP 230 小時（待命和 DHD 可再加 30）</td></tr><tr><td>連續 90 日</td><td>FT 300 小時</td></tr><tr><td>連續 12 個月</td><td>FT 1000 小時</td></tr></table>
+        <h3>各種時間怎麼算</h3><img src="images/fom-475-timeline.webp" alt="執勤時間軸：FT、FDP、DP、RP 各從哪裡算到哪裡" style="width:100%;height:auto;border:1px solid #e2e8f0;border-radius:10px">
+        <button type="button" class="full" onclick="crewClose();rulesOpen()">看完整規定與出處</button>`;
+    $('crewSheet').hidden = false; $('crewSheet').querySelector('.bd').scrollTop = 0; document.documentElement.style.overflow = 'hidden';
+}
+function crewClose() { $('crewSheet').hidden = true; document.documentElement.style.overflow = ''; }
+$('lim').addEventListener('click', crewOpen);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('crewSheet').hidden) crewClose(); });
+
+/* ===== 事件 ===== */
+const digits = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, -2) + ':' + d.slice(-2) : d; };
+function setVal(e, v) { if (e.dataset.sec != null) S.sec[e.dataset.sec][e.dataset.f] = v; else S[e.dataset.k] = v; }
+const isTime = e => e.tagName === 'INPUT' && e.classList.contains('t') && e.dataset.int == null;
+document.addEventListener('input', e => {
+    const t = e.target; if (t.dataset.k == null && t.dataset.sec == null) return;
+    if (t.type === 'checkbox') setVal(t, t.checked);
+    else {
+        if (isTime(t)) { t.value = digits(t.value); t.classList.remove('err'); }
+        else if (t.dataset.int != null) t.value = t.value.replace(/\D/g, '').slice(0, 3);
+        setVal(t, t.value);
+        if (t.dataset.f === 'to' && +t.dataset.sec === S.n - 1) { S.place = ''; S.prep = ''; }
+    }
+    update();
+});
+document.addEventListener('focusout', e => {   // 離開欄位才補成 時:分
+    const t = e.target; if (!t.dataset || !isTime(t) || !t.value) return;
+    if (/^\d{1,2}$/.test(t.value)) t.value += ':00';
+    const ok = t.dataset.dur != null ? hm(t.value) != null : clock(t.value) != null;
+    if (ok && t.dataset.dur == null) t.value = t.value.padStart(5, '0');
+    t.classList.toggle('err', !ok); setVal(t, t.value); update();
+});
+document.addEventListener('focusin', e => { const t = e.target; if (t.classList && t.classList.contains('t')) { const v = t.value; setTimeout(() => { if (t.value === v) try { t.select(); } catch (x) {} }, 0); } });
+function setTz(v) {   // 切換時把已填的時間一起換算，不是只換標籤
+    if (v === S.tz) return;
+    const i = read(), ra = restAp(); S.tz = v;
+    const dz = zoneOf(S.dep), rz = zoneOf(ra);
+    if (i.report != null) { S.date = iso(i.report, dz); S.rep = fT(i.report, dz); }
+    if (i.std != null) S.std = fT(i.std, dz);
+    if (i.blkIn != null) S.blk = fT(i.blkIn, rz);
+    if (i.after.end != null) S.afterEnd = fT(i.after.end, rz);
+    if (i.next != null) { S.nDate = iso(i.next, rz); S.nRep = fT(i.next, rz); } else S.nDate = '';
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-set]');
+    if (b) {
+        const k = b.dataset.set, v = b.dataset.v;
+        if (k === 'tz') setTz(v);
+        else {
+            if (k === 'crew' && v !== S.crew && !S.sec.some(s => s.bt)) { const n = v === '2' ? 2 : 1; if (n !== S.n) { S.n = n; S.sec[0].to = ''; S.sec[1].to = S.dep; legs(); } }
+            S[k] = v;
+            if (k === 'after' && v === 'none') S.afterEnd = '';
+        }
+        update(); return;
+    }
+    const g = e.target.closest('[data-go]'); if (g) $(g.dataset.go).scrollIntoView({ behavior: 'smooth' });
+});
+function setN(d) { S.n = Math.max(1, Math.min(6, S.n + d)); const l = S.sec[S.n - 1]; if (!l.to && S.n % 2 === 0) l.to = S.dep; S.place = ''; S.prep = ''; legs(); update(); }
+$('nPlus').addEventListener('click', () => setN(1)); $('nMinus').addEventListener('click', () => setN(-1));
+function reset(s) { S = s; $$('.in.err').forEach(e => e.classList.remove('err')); legs(); update(); window.scrollTo(0, 0); }
+const clearAll = () => { const z = S.tz; const s = blank(); s.tz = z; reset(s); };
+$('btnClear').addEventListener('click', clearAll); $('btnDemoEnd').addEventListener('click', clearAll);
+$('btnDemo').addEventListener('click', () => {
+    const s = blank(); s.rep = '07:30'; s.std = '08:30'; s.sec[0] = { to: 'NRT', bt: '3:10', ta: '1:10' }; s.sec[1].bt = '4:00'; s.nRep = '03:00'; s.demo = true;
+    const d = fromISO(s.date, 720, 'Asia/Taipei') + DAY; s.nDate = iso(d, 'Asia/Taipei'); reset(s);
+});
+$$('select[data-k=dep]')[0].innerHTML = AP_OPTS;
+legs(); update();
 </script>
 </body>
 </html>
